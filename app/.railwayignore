@@ -1,0 +1,10 @@
+# Lo que `railway up` no debe subir (RN-DAT-006): secretos, dependencias locales y pruebas.
+**/.env
+**/.env.*
+!**/.env.example
+infra
+**/node_modules
+**/coverage
+**/dist
+**/*.test.ts
+apps/server/src/testing

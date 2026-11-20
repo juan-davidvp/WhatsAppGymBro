@@ -3,11 +3,11 @@ titulo: Guía de despliegue en Railway
 tipo: sdd-plan
 hito: H4
 estado: borrador
-version: 0.1.0
+version: 0.2.0
 creado: 2026-11-18
-actualizado: 2026-11-18
+actualizado: 2026-11-20
 deriva_de: [plan-tecnico]
-fuentes: [F103, F104, F105, F106, F107, F108]
+fuentes: [F103, F104, F105, F106, F107, F108, F109, F110]
 relacionados: [plan-tecnico, tareas-fase-0, guia-protocolo-n-de-1]
 ---
 
@@ -46,7 +46,7 @@ El consumo real del bot todavía no se ha medido. Revisar las métricas de Railw
 
 ## 4. Railway
 
-1. Crear un proyecto desde el repositorio de GitHub, rama `main`.
+1. Crear un proyecto desde el repositorio de GitHub, rama `main`, o subir el código desde tu computador (§4.1).
 2. En **Settings** del servicio:
    - **Root Directory:** `/app`
    - **Watch Paths:** `/app/**`, para no redesplegar por cambios en la bóveda.
@@ -66,6 +66,20 @@ El consumo real del bot todavía no se ha medido. Revisar las métricas de Railw
 | `FOUNDER_TELEGRAM_ID` | Tu id numérico de Telegram |
 | `RAILWAY_DEPLOYMENT_OVERLAP_SECONDS` | `0` |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` |
+
+### 4.1 Sin GitHub: desde tu computador
+
+`railway up` comprime la carpeta, la sube y Railway construye la imagen con el `Dockerfile` que encuentra en la raíz de esa carpeta (`F110`). No hace falta GitHub ni un registro de imágenes.
+
+1. Instalar la CLI (`npm i -g @railway/cli`) y entrar con `railway login`.
+2. Desde la carpeta `app/`, ejecutar `railway up`. Si no hay proyecto vinculado, crea el proyecto y el servicio.
+3. Poner las variables de la tabla anterior en el panel del servicio. El primer despliegue falla con `config_invalid` hasta que estén.
+4. Para cada versión nueva, repetir `railway up` desde `app/`.
+
+`app/.railwayignore` evita que se suban el `.env` local, la carpeta `infra/` y las pruebas. Railway respeta ese archivo (`F110`).
+
+> [!warning] Imagen de Docker Hub o GHCR
+> También se puede desplegar una imagen ya construida, pero con los planes Trial y Hobby tiene que ser pública, porque las imágenes privadas exigen el plan Pro (`F109`). Una imagen pública deja el código a la vista de cualquiera, así que esta guía no la usa.
 
 > [!note] Sin `railway.json`
 > Railway dejó de admitir Config as Code en servicios nuevos y lo apaga el 2026-12-01 (`F104`). Por eso estos ajustes se hacen en el panel.

@@ -11,7 +11,7 @@ relacionados: [index, propuesta-de-valor]
 
 # Registro de fuentes
 
-> Catálogo de todas las fuentes externas de la bóveda. Fechas de consulta: **2026-10-05** (F01–F44) y **2026-10-18** (F45–F81) **2026-10-19** (F82–F102) y **2026-11-18** (F103–F108). Nivel de confianza según §5 de `CLAUDE.md`: **A** primaria/oficial/revisada por pares · **B** prensa especializada o reporte de industria · **C** blog de proveedor o competidor, estimación de terceros o fuente secundaria (contrastar antes de decidir).
+> Catálogo de todas las fuentes externas de la bóveda. Fechas de consulta: **2026-10-05** (F01–F44) y **2026-10-18** (F45–F81) **2026-10-19** (F82–F102) y **2026-11-18** (F103–F108) y **2026-11-20** (F109–F110). Nivel de confianza según §5 de `CLAUDE.md`: **A** primaria/oficial/revisada por pares · **B** prensa especializada o reporte de industria · **C** blog de proveedor o competidor, estimación de terceros o fuente secundaria (contrastar antes de decidir).
 >
 > Para conservar el original de una fuente pública, guardarlo en `raw/` con el nombre `F##_titulo-corto.ext`.
 
@@ -197,6 +197,8 @@ relacionados: [index, propuesta-de-valor]
 | F106 | Railway — *Static Outbound IPs* (disponibles en el plan Pro) | 2026 | A | https://docs.railway.com/networking/static-outbound-ips |
 | F107 | MongoDB — *Atlas Free Cluster Limits* | 2026 | A | https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/ |
 | F108 | MongoDB — *Pricing* (planes Free y Flex) | 2026 | A | https://www.mongodb.com/pricing |
+| F109 | Railway — *Services* (las imágenes de registros privados exigen el plan Pro) | 2026 | A | https://docs.railway.com/guides/services |
+| F110 | Railway — *CLI: up* y *Dockerfiles* (sube la carpeta local, respeta `.gitignore` y `.railwayignore`, usa el `Dockerfile` de la raíz) | 2026 | A | https://docs.railway.com/cli/up |
 
 ## Pendientes de contraste
 
