@@ -3,9 +3,9 @@ titulo: Plantillas de mensajes (contenido versionado)
 tipo: sdd-contenido
 hito: H3
 estado: borrador
-version: 0.25.0
+version: 0.26.0
 creado: 2026-10-18
-actualizado: 2026-11-18
+actualizado: 2026-11-27
 deriva_de: [voz-y-marca, proactividad-sin-spam, cada-dia-cuenta, seguridad-y-cumplimiento]
 fuentes: []
 relacionados: [spec-007-proactividad-y-mensajes, spec-009-seguridad-y-privacidad, reglas-de-negocio]
@@ -426,6 +426,46 @@ Columnas de cada CSV:
 | BD-03 | Listo: borré todos tus datos de Gym Bro. Este chat sigue en Telegram; para borrarlo, elimínalo desde tu lista de chats. |
 | BD-04 | Cancelado: no borré nada. |
 | BD-05 | Algo falló y no terminé de borrar. Vuelve a intentarlo con /borrar_datos. |
+
+### 3.3 Rutina propia (SPEC-010, T-113)
+
+> Pasos `plan_source` y `routine_day` del inicio ([[spec-010-rutina-propia]] §7.1). `{dia}` = nombre del día (lunes, martes…); `{sesion}` = el nombre que escribió o «tu rutina» ([[catalogo-de-ejercicios-base]] §5); `{lineas}` y `{resumen}` = una línea por ejercicio o por día, que arma el código; `{errores}` = una línea por error, con los motivos de abajo; `{ejercicio}` = el nombre como lo escribió; `{valor}` = el número de la carga. RT-07 es `[VALIDAR-PROFESIONAL]` (RN-RUT-009).
+
+| ID | Texto |
+|---|---|
+| RT-01 | ¿Ya tienes una rutina que sigues? Me la pasas y te ayudo a cumplirla. Si no, te armo un plan. [Tengo mi rutina] [Ármame un plan] |
+| RT-02 | Escribe tu rutina del {dia}: en la primera línea el nombre de la sesión y debajo un ejercicio por línea, así: Press banca 4x8-10 @60 kg |
+| RT-03 | {dia} · {sesion}:{lineas} ¿Está bien? [Confirmar] [Reescribir] |
+| RT-04 | No entendí estas líneas:{errores} Escribe cada ejercicio con series x repeticiones, por ejemplo Sentadilla 4x6-8. |
+| RT-05 | ¿Qué trabaja {ejercicio}? [Pecho] [Hombro] [Espalda: remo] [Espalda: jalón] [Cuádriceps] [Femoral y glúteo] [Una pierna] [Brazos] [Abdomen] |
+| RT-06 | Listo, tu rutina quedó así:{resumen} Cada día te aviso con tu sesión. |
+| RT-07 | Por lo que respondiste en el tamizaje, consulta a un médico antes de entrenar fuerte. Tu rutina queda activa: si algo te duele o te sientes mal, detente. |
+| RT-10 | ¿En qué unidad está la carga de {ejercicio} ({valor})? [kg] [lb] [Barras] [Placas] [Otra] |
+| RT-11 | Escribe el nombre de la unidad de tu máquina, por ejemplo pines. |
+
+> - **RT-05:** cada botón es un patrón de movimiento ([[spec-010-rutina-propia]] §8.4): Pecho `PUSH_H`, Hombro `PUSH_V`, Espalda: remo `PULL_H`, Espalda: jalón `PULL_V`, Cuádriceps `SQUAT`, Femoral y glúteo `HINGE`, Una pierna `SINGLE_LEG`, Brazos `ARMS`, Abdomen `CORE`.
+> - **RT-10:** [kg] y [lb] son esas unidades; [Barras] y [Placas], unidades libres con esa etiqueta en minúsculas; [Otra] pide la etiqueta con RT-11.
+> - **RT-03 y RT-06:** cada ejercicio va en su forma canónica (`Press de banca con barra 4x8-10 @60 kg desc 90s`) y cada día como `{dia} · {sesion}`.
+> - **RT-04:** cada error va en su línea como `Línea {n}: {motivo}`; los que tocan todo el mensaje (línea 0), como `Todo el día: {motivo}`.
+
+#### Motivos de RT-04
+
+| Código | Motivo |
+|---|---|
+| `missing_scheme` | falta series x repeticiones, como 4x8 |
+| `sets_out_of_range` | las series van de {min} a {max} |
+| `reps_out_of_range` | las repeticiones van de {min} a {max}, y la primera no puede ser mayor que la segunda |
+| `load_invalid` | la carga no se entiende o pasa del máximo |
+| `rest_invalid` | el descanso va de {min} a {max} segundos |
+| `unit_invalid` | la unidad lleva solo letras, hasta {max} |
+| `name_length` | el nombre es muy corto o muy largo |
+| `too_many_exercises` | tiene más de {max} ejercicios |
+| `empty_day` | no tiene ningún ejercicio |
+| `time_based` | por ahora no acepto ejercicios por tiempo, como 3x45s |
+| `extra_text` | sobra texto después de las repeticiones; solo van la carga (@60 kg) y el descanso (desc 90s) |
+| `message_too_long` | el mensaje es muy largo; el máximo es {max} caracteres |
+
+> `{min}` y `{max}` salen de [[parametros]]: series P-104, repeticiones P-105, descanso P-107, unidad P-110, ejercicios P-103 y mensaje P-112.
 
 ## 4. Respuestas de cuidado (seguridad) `[VALIDAR-PROFESIONAL]`
 

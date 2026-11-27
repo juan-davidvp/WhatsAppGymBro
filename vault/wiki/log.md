@@ -923,3 +923,11 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 - **Privacidad:** `/exportar` y el borrado total recorren todas las colecciones del esquema, así que incluyen `training_routines` (RN-RUT-012, RN-DAT-003). No se guarda el texto que escribió el usuario.
 - **Reglas cubiertas:** RN-RUT-001, RN-RUT-002, RN-RUT-003, RN-RUT-011, RN-RUT-012 y RN-RUT-013, con pruebas en memoria (`plans/routine-source.test.ts`) y contra MongoDB 8.0 (`adapters/mongo/routines-repository.test.ts`).
 - **Bóveda:** [[modelo-de-datos]] v0.10.0 (`training_routines`, `profile.planSource`, campos nuevos de `planned_sessions`); [[spec-010-rutina-propia]] §8.3 ajustada.
+
+## [2026-11-27] implementar | T-113 inicio con la rutina propia
+- **Flujo** (`apps/server/src/onboarding/routine-steps.ts`): pasos nuevos `plan_source` (RT-01, la rutina propia primero) y `routine_day` (un mensaje por día marcado). El texto pasa antes por el detector de alertas; luego RT-04 si una línea falla, RT-05 para el patrón de un ejercicio propio, RT-10 y RT-11 para una carga sin unidad y RT-03 para confirmar o reescribir. Al confirmar el último día se guarda la rutina desde el lunes de la semana en curso y se muestra RT-06. Con rutina propia no se preguntan nivel ni minutos, ni aparece ON-12.
+- **Datos:** la rutina en curso se guarda ya interpretada en `users.onboarding.routineDraft` para retomar el inicio, y se borra al guardarla (RN-RUT-012). [[modelo-de-datos]] v0.11.0.
+- **Seguridad:** con el PAR-Q+ positivo o sin hacer, RT-07 reemplaza a TZ-02 y TZ-03 y el plan queda en intensidad normal (RN-RUT-009, `[VALIDAR-PROFESIONAL]`).
+- **Contenido:** RT-01 a RT-07, RT-10 y RT-11 en [[plantillas-de-mensajes]] §3.3 (v0.26.0), con los motivos de RT-04 y los botones de RT-05 y RT-10; textos nuevos para revisión del PO. ON-24 nombra la primera sesión con el nombre que le dio el usuario.
+- **Reglas cubiertas:** RN-RUT-001, RN-RUT-004, RN-RUT-005, RN-RUT-009, RN-RUT-012 y RN-RUT-013, más los escenarios de HU-010-1, HU-010-2 (1, 2, 3 y 6) y HU-010-3, en `onboarding/routine-onboarding.test.ts` y `content/src/routine-texts.test.ts`.
+- **Spec:** [[spec-010-rutina-propia]] v0.5.0. `routine_review` se funde con `routine_day`, y los botones del inicio usan la acción `ob` de su paso (`rt` queda para `/ajustes`).

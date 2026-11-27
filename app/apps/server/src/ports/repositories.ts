@@ -13,6 +13,8 @@ import type {
   OnboardingStep,
   PlanSource,
   PlannedSession,
+  RoutineDay,
+  RoutineDayDraft,
   PlayerState,
   SessionProgress,
   SessionTemplate,
@@ -62,8 +64,20 @@ export interface UserRecord {
     /** Toques y respuestas escritas durante el onboarding (SC-001-1). */
     readonly interactions: number;
     readonly completedAt: Date | null;
+    /** Rutina propia en curso (SPEC-010 §7.1); se borra al guardarla. */
+    readonly routineDraft?: RoutineDraft | null;
   };
   readonly createdAt: Date;
+}
+
+/** RN-RUT-012: la rutina en curso, ya interpretada; el texto que escribió no se guarda. */
+export interface RoutineDraft {
+  /** Días confirmados, en el orden de la semana. */
+  readonly days: readonly RoutineDay[];
+  /** Día interpretado al que le falta un patrón, una unidad o la confirmación. */
+  readonly pending: RoutineDayDraft | null;
+  /** Ejercicio del día pendiente que espera la etiqueta de su unidad (RT-11). */
+  readonly unitLabelFor: number | null;
 }
 
 export type TimeSlot = 'morning' | 'midday' | 'afternoon' | 'evening';
@@ -112,6 +126,8 @@ export interface UsersRepository {
   listActive(): Promise<UserRecord[]>;
   /** "Empezar de nuevo" (SPEC-001 §8): borra lo declarado y vuelve a `step`. */
   restartOnboarding(userId: string, step: OnboardingStep): Promise<void>;
+  /** Guarda (o borra con `null`) la rutina en curso del inicio (SPEC-010 §7.1). */
+  setRoutineDraft(userId: string, draft: RoutineDraft | null): Promise<void>;
 }
 
 export interface BodyMeasurementsRepository {

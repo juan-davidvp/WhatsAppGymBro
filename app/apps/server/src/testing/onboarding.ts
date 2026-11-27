@@ -24,13 +24,14 @@ export async function runFlow(steps: readonly FlowStep[], options: InMemoryOptio
 }
 
 /**
- * Onboarding completo: autoriza, gana músculo, novato, L-X-V por la mañana, gym,
+ * Onboarding completo: autoriza, gana músculo, plan del bot, novato, L-X-V por la mañana, gym,
  * 45 min, tamizajes negativos, sin peso. El reloj de prueba es lunes 2026-10-19.
  */
 export const ONBOARDED_GYM_LXV: readonly FlowStep[] = [
   'Acepto',
   'Sí',
   'Ganar músculo',
+  'Ármame un plan',
   'Nunca',
   'L',
   'X',

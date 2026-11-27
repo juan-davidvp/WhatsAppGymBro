@@ -105,6 +105,7 @@ async function contextFor(user: UserRecord, deps: OnboardingDeps): Promise<Onboa
     weightKg: await deps.bodyMeasurements.latestWeightKg(user.id),
     heightCm: user.profile.heightCm,
     numberFreeMode: user.settings.numberFreeMode,
+    planSource: user.profile.planSource,
   };
 }
 
@@ -302,6 +303,8 @@ async function applyPreActivity(
     lowIntensityStart: outcome.planIntensity === 'low',
   });
   await recordScreening(user, 'pre_activity', outcome.result ?? 'not_done', deps);
+  // RN-RUT-009 `[VALIDAR-PROFESIONAL]`: la rutina propia sigue activa, con el aviso de cuidado.
+  if (user.profile.planSource === 'own' && report !== 'all_no') return [plain('RT-07')];
   if (report === 'some_yes') return [templateReply('TZ-02', screeningAction)];
   if (report === 'not_done') return [templateReply('TZ-03', screeningAction)];
   return [];

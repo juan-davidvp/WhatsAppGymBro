@@ -250,7 +250,14 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
         updateUser(userId, (user) => ({
           ...user,
           profile: EMPTY_PROFILE,
-          onboarding: { ...user.onboarding, step },
+          onboarding: { ...user.onboarding, step, routineDraft: null },
+        }));
+        return Promise.resolve();
+      },
+      setRoutineDraft(userId, routineDraft) {
+        updateUser(userId, (user) => ({
+          ...user,
+          onboarding: { ...user.onboarding, routineDraft },
         }));
         return Promise.resolve();
       },

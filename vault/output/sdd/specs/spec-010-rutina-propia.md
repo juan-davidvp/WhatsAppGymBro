@@ -4,7 +4,7 @@ tipo: sdd-spec
 id: SPEC-010
 hito: H3
 estado: borrador
-version: 0.4.0
+version: 0.5.0
 fase: 0
 prioridad: P1
 depende_de: [SPEC-001, SPEC-002, SPEC-003]
@@ -131,11 +131,13 @@ Con rutina propia **no aplican** RN-PLAN-001, RN-PLAN-004, RN-PLAN-005 y RN-PLAN
 
 ### 7.1 Flujo del onboarding con rutina propia
 
-`privacy` → `age` → `goal` → **`plan_source`** → `days` → `time` → `place` → `equipment` → **`routine_day`** (uno por día marcado) → **`routine_review`** → `pre_activity_screening` → `food_body_screening` → `weight` → `height` → `goal_proposal` → `message_intensity` → `quiet_hours` → `summary`.
+`privacy` → `age` → `goal` → **`plan_source`** → `days` → `time` → `place` → `equipment` → **`routine_day`** (uno por día marcado; al confirmar el último se guarda la rutina y se muestra RT-06) → `pre_activity_screening` → `food_body_screening` → `weight` → `height` → `goal_proposal` → `message_intensity` → `quiet_hours` → `summary`.
 
 - Se omiten `level` y `minutes`.
 - `days` reutiliza ON-10 con los límites de P-074. Como P-074 llega hasta 6, siempre queda al menos P-017 día de descanso (RN-RUT-010).
 - `equipment` se mantiene: define la versión Casa (RN-RUT-006).
+- La rutina en curso se guarda ya interpretada en `users.onboarding.routineDraft` para retomar el inicio donde quedó (FR-001-01); el texto escrito no se guarda (RN-RUT-012). Al guardar la rutina, aplica desde el lunes de la semana en curso.
+- Con el tamizaje previo positivo o sin hacer, RT-07 reemplaza a TZ-02 y TZ-03: la rutina no pasa a intensidad baja (RN-RUT-009).
 
 ### 7.2 Formato del texto de un día
 
@@ -223,6 +225,8 @@ Acción nueva `rt` en los datos de botón (`v1:rt:<valor>`), dentro del límite 
 | `p_<índice>_<patrón>` | Patrón de un ejercicio propio (RT-05) |
 | `u_<índice>_<unidad>` | Unidad de una carga escrita sin unidad: `kg`, `lb`, `barras`, `placas` u `otra` (RT-10) |
 | `edit` · `days` · `src` | Menú de [Rutina] en `/ajustes` (RT-09) |
+
+En el inicio, estos valores van en la acción `ob` de su paso (`v1:ob:plan_source:own`, `v1:ob:routine_day:ok_monday`): así un botón de otro paso repite la pregunta actual, como en el resto del inicio. La acción `rt` queda para `/ajustes` (T-115).
 
 ## 8. Salidas
 
@@ -323,7 +327,7 @@ Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el 
 | ID | Momento | Texto |
 |---|---|---|
 | RT-01 | Paso `plan_source` | ¿Ya tienes una rutina que sigues? Me la pasas y te ayudo a cumplirla. Si no, te armo un plan. [Tengo mi rutina] [Ármame un plan] |
-| RT-02 | Pedir un día | Escribe tu rutina del {dia}: en la primera línea el nombre de la sesión y debajo un ejercicio por línea, así: Press banca 4x8-10 @60 |
+| RT-02 | Pedir un día | Escribe tu rutina del {dia}: en la primera línea el nombre de la sesión y debajo un ejercicio por línea, así: Press banca 4x8-10 @60 kg |
 | RT-03 | Día interpretado | {dia} · {sesion}:{lineas} ¿Está bien? [Confirmar] [Reescribir] |
 | RT-04 | Líneas con error | No entendí estas líneas:{errores} Escribe cada ejercicio con series x repeticiones, por ejemplo Sentadilla 4x6-8. |
 | RT-05 | Ejercicio propio | ¿Qué trabaja {ejercicio}? [Pecho] [Hombro] [Espalda: remo] [Espalda: jalón] [Cuádriceps] [Femoral y glúteo] [Una pierna] [Brazos] [Abdomen] |

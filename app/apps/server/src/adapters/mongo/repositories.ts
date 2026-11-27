@@ -186,7 +186,19 @@ export function usersRepository(db: Db): UsersRepository {
     async restartOnboarding(userId, step) {
       await collection.updateOne(
         { _id: new ObjectId(userId) },
-        { $set: { profile: EMPTY_PROFILE, 'onboarding.step': step } },
+        {
+          $set: {
+            profile: EMPTY_PROFILE,
+            'onboarding.step': step,
+            'onboarding.routineDraft': null,
+          },
+        },
+      );
+    },
+    async setRoutineDraft(userId, draft) {
+      await collection.updateOne(
+        { _id: new ObjectId(userId) },
+        { $set: { 'onboarding.routineDraft': draft } },
       );
     },
     async setOnboardingStep(userId, step) {

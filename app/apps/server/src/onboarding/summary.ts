@@ -51,7 +51,9 @@ function weekdayName(date: LocalDate): string {
 function firstSession(plans: readonly StoredWeeklyPlan[], today: LocalDate) {
   for (const plan of plans) {
     const day = plan.days.find((d) => d.date >= today && d.session !== null);
-    if (day?.session) return { date: day.date, template: day.session.template };
+    if (day?.session) {
+      return { date: day.date, template: day.session.template, name: day.session.name ?? null };
+    }
   }
   return null;
 }
@@ -126,7 +128,7 @@ export async function completeOnboarding(user: UserRecord, deps: OnboardingDeps)
     dias: joinSpanish(trainingDays),
     franja: SLOT_LABELS[slot].toLowerCase(),
     primera_sesion: first
-      ? `${first.date === today ? 'hoy' : weekdayName(first.date)} · ${SESSION_NAMES[first.template]}`
+      ? `${first.date === today ? 'hoy' : weekdayName(first.date)} · ${first.name ?? SESSION_NAMES[first.template]}`
       : '—',
   });
   const buttons = templateById('ON-24').buttons.map((label) =>

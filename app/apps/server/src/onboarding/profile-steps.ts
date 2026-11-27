@@ -18,6 +18,7 @@ import {
   type GoalType,
   type Intensity,
   type OnboardingStep,
+  type PlanSource,
   type TrainingExperience,
   type TrainingPlace,
   type WeightGoalOffer,
@@ -26,6 +27,7 @@ import type { CallbackAction } from '../bot/callback-data.js';
 import type { TimeSlot, UserRecord } from '../ports/repositories.js';
 import { subjectOf, type OnboardingDeps } from './deps.js';
 import { GOAL_BY_LABEL, button, buttonValue, plain, templateReply, type Reply } from './replies.js';
+import { answerRoutineButton, answerRoutineText, routineDayPrompt } from './routine-steps.js';
 
 /**
  * Pasos del perfil del onboarding (T-032, SPEC-001 HU-001-1 a 5): objetivo, nivel,
@@ -188,6 +190,8 @@ export async function profilePrompt(
   switch (step) {
     case 'goal':
       return [templateReply('ON-05', ob(step))];
+    case 'plan_source':
+      return [templateReply('RT-01', ob(step))];
     case 'level':
       return [templateReply('ON-09', ob(step))];
     case 'days':
@@ -219,6 +223,8 @@ export async function profilePrompt(
       ];
     case 'equipment':
       return [equipmentPrompt(maskOf(HOME_EQUIPMENT_OPTIONS, user.profile.homeEquipment))];
+    case 'routine_day':
+      return routineDayPrompt(user);
     case 'weight':
       return [templateReply('ON-17', ob(step))];
     case 'height':
@@ -255,6 +261,7 @@ const GOAL_TYPES = Object.values(GOAL_BY_LABEL);
 const TIME_SLOTS: readonly TimeSlot[] = ['morning', 'midday', 'afternoon', 'evening'];
 const PLACES: readonly TrainingPlace[] = ['gym', 'home', 'both'];
 const EXPERIENCE: readonly TrainingExperience[] = ['never', 'under_6_months', 'six_months_plus'];
+const PLAN_SOURCE_BY_VALUE: Readonly<Record<string, PlanSource>> = { own: 'own', gen: 'generated' };
 const INTENSITY_BY_VALUE: Readonly<Record<string, Intensity>> = {
   low: 'LOW',
   normal: 'NORMAL',
@@ -275,6 +282,15 @@ export async function answerProfileStep(
       await deps.users.updateProfile(user.id, { goalType: value as GoalType });
       return done();
     }
+    // RN-RUT-001: la rutina propia es la primera opción de RT-01.
+    case 'plan_source': {
+      const planSource = PLAN_SOURCE_BY_VALUE[value];
+      if (!planSource) return again();
+      await deps.users.updateProfile(user.id, { planSource });
+      return done();
+    }
+    case 'routine_day':
+      return answerRoutineButton(user, value, deps);
     case 'level': {
       if (!EXPERIENCE.includes(value as TrainingExperience)) return again();
       const level = experienceLevelFor(value as TrainingExperience);
@@ -352,6 +368,8 @@ async function answerDays(
     return stay(plain('ON-11', daysVariables));
   }
   await deps.users.updateProfile(user.id, { availableDays: days });
+  // RN-RUT-010: con rutina propia entrena los días que marca; las reglas de nivel no aplican.
+  if (user.profile.planSource === 'own') return done();
   // SPEC-001 §8 y RN-PLAN-004: un novato con muchos días entrena menos y se le explica.
   const level = user.profile.level ?? 'novice';
   const training = trainingDaysFor(level, days.length);
@@ -405,6 +423,8 @@ export async function answerProfileText(
   text: string,
   deps: OnboardingDeps,
 ): Promise<StepOutcome | null> {
+  // HU-010-2: la rutina de cada día se escribe (ruta de texto definida, SPEC-010).
+  if (step === 'routine_day') return answerRoutineText(user, text, deps);
   if (step !== 'weight' && step !== 'height') return null;
   const { example, isPlausible, unit } = MEASUREMENT[step];
   const value = parseNumber(text);

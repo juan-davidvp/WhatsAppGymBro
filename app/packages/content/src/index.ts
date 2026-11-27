@@ -27,6 +27,13 @@ export {
   WEEKDAY_NAMES,
 } from './onboarding.js';
 export { BOT_COMMANDS, MAIN_KEYBOARD } from './navigation.js';
+export {
+  ROUTINE_ERROR_REASONS,
+  ROUTINE_PATTERN_BUTTONS,
+  ROUTINE_UNIT_BUTTONS,
+  routineErrorLines,
+  routineSessionName,
+} from './routine.js';
 export { EXPORT_CSV, EXPORT_JSON_FILE, EXPORT_ZIP_PREFIX, type ExportCsvKey } from './export.js';
 export { LAB_NO_DATA, labDecimal, labMealEntry, labPercent } from './lab.js';
 export { WEEK_LINE_SYMBOLS, renderWeekLine, type WeekLineMark } from './week-line.js';
