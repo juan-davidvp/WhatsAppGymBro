@@ -3,21 +3,21 @@ titulo: Constitución del proyecto Gym Bro
 tipo: sdd-constitucion
 hito: H3
 estado: en-revision
-version: 1.0.0
+version: 1.1.0
 creado: 2026-10-18
-actualizado: 2026-10-18
+actualizado: 2026-11-27
 deriva_de: [propuesta-de-valor, registro-de-decisiones, seguridad-y-cumplimiento]
 fuentes: []
 relacionados: [reglas-de-negocio, parametros, glosario, spec-000-vision-fase-0]
 ---
 
-# Constitución de Gym Bro · v1.0.0
+# Constitución de Gym Bro · v1.1.0
 
 > Principios no negociables del producto y de la ingeniería. **Prevalece sobre cualquier spec, plan o tarea.** Si una instrucción la contradice, se detiene el trabajo y se consulta al PO. Compatible con el comando `/speckit.constitution` de GitHub Spec Kit (se puede copiar a `.specify/memory/constitution.md`).
 
 ## Qué estamos construyendo
 
-Un **bot de Telegram estructurado** que ayuda a hombres de 18 a 32 años que entrenan solos a ser constantes: plan según su nivel, tiempo y objetivo; mensajes que llegan antes de que los pida, sin abrumar; registro de entreno y comida casi sin escribir; y un día que cuenta en el gym, en casa o en versión exprés.
+Un **bot de Telegram estructurado** que ayuda a hombres de 18 a 32 años que entrenan solos a ser constantes: su propia rutina o, si no tiene, un plan según su nivel, tiempo y objetivo; mensajes que llegan antes de que los pida, sin abrumar; registro de entreno y comida casi sin escribir; y un día que cuenta en el gym, en casa o en versión exprés.
 
 ## Principios de producto
 
@@ -31,7 +31,7 @@ La fricción de registro es la causa n.º 1 de abandono. Confirmar una serie **D
 Todo mensaje no solicitado **DEBE** pasar por el motor de política de mensajes, tener un propósito del catálogo, respetar el presupuesto, las horas de silencio, el retroceso y la pausa, e incluir una acción de 1 toque. Ningún módulo **PUEDE** enviar mensajes proactivos por su cuenta.
 
 ### IV. Bot estructurado, sin personaje
-El bot **NO** sostiene conversación libre, **NO** tiene personaje ni sentimientos simulados. El texto libre solo se usa en rutas definidas (comida, "hoy no puedo", seguridad). La IA **solo percibe** (foto o texto de comida → propuesta de porciones validada por esquema); el dominio decide.
+El bot **NO** sostiene conversación libre, **NO** tiene personaje ni sentimientos simulados. El texto libre solo se usa en rutas definidas (comida, "hoy no puedo", rutina propia, seguridad). La rutina propia se interpreta con reglas fijas, nunca con IA, y el bot no la modifica. La IA **solo percibe** (foto o texto de comida → propuesta de porciones validada por esquema); el dominio decide.
 
 ### V. Seguridad primero
 Los límites de seguridad son reglas duras no configurables. Toda respuesta sobre salud es una **plantilla revisada**, nunca texto generado. No se recomiendan suplementos ni sustancias. No se cuentan calorías por defecto. No se piden fotos del cuerpo. Ante una señal de riesgo, la respuesta de cuidado tiene prioridad sobre cualquier otra ruta.

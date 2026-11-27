@@ -128,6 +128,18 @@ relacionados: [plan-tecnico, modelo-de-datos, plan-de-medicion, reglas-de-negoci
 | T-103 | Prueba de aceptación manual en el gym | [[estrategia-de-pruebas]] §6 | T-043, T-051 | Presupuestos de toques y segundos cumplidos |
 | T-104 | Lint final y actualización de la bóveda (estado de las specs, `wiki/log.md`) | Constitución | Todas | `lint_trazabilidad.py --codigo` sin errores |
 
+## M11 · Rutina propia (SPEC-010, PO 2026-11-27)
+
+| ID | Tarea | Referencias | Depende | Terminado cuando… |
+|---|---|---|---|---|
+| T-110 | Analizador y validación de la rutina, y alias del catálogo (dominio, sin E/S) | HU-010-2, RN-RUT-004, RN-RUT-005, RN-RUT-010 | — | Pruebas de las RN en verde; SC-010-2 con fast-check |
+| T-111 | `planFromRoutine` con versiones B y C del catálogo (dominio) | HU-010-4, RN-RUT-002, RN-RUT-003, RN-RUT-006 | T-110 | SC-010-3 con fast-check |
+| T-112 | Colección `training_routines`, fuente del plan y `ensureWeek` con las dos fuentes | RN-RUT-001, RN-RUT-012 | T-111 | Exportar y borrar incluyen la colección; [[modelo-de-datos]] actualizado |
+| T-113 | Onboarding con rutina propia y textos RT-01 a RT-07 | HU-010-1, HU-010-2, HU-010-3, RN-RUT-001, RN-RUT-009 | T-112 | Escenarios pasan; plantillas en la bóveda |
+| T-114 | Nombres propios en la sesión, carga sugerida y aviso de estancamiento | HU-010-4, HU-010-5, RN-RUT-007, RN-RUT-008 | T-112 | 1 toque por serie (SC-010-4) |
+| T-115 | [Rutina] en `/ajustes`: reescribir, cambiar días y cambiar de fuente | HU-010-6, HU-010-7, RN-RUT-011 | T-113 | Escenarios pasan |
+| T-116 | Eventos de la rutina propia | [[plan-de-medicion]], SPEC-010 §8.5 | T-113 | Eventos validados, sin texto libre |
+
 ## Fuera de la Fase 0
 
 - HU-008-3 (fuentes nube a nube: Strava, Hevy, calendario) pasa a la Fase 1 según [[spec-008-integraciones]] y [[integraciones-y-ecosistema]].

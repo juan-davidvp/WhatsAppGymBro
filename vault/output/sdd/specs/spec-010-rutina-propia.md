@@ -1,0 +1,334 @@
+---
+titulo: SPEC-010 · Rutina propia del usuario
+tipo: sdd-spec
+id: SPEC-010
+hito: H3
+estado: borrador
+version: 0.1.0
+fase: 0
+prioridad: P1
+depende_de: [SPEC-001, SPEC-002, SPEC-003]
+creado: 2026-11-27
+actualizado: 2026-11-27
+deriva_de: [registro-de-decisiones, flujos-de-usuario, fundamentos-de-entrenamiento]
+fuentes: []
+relacionados: [spec-001-onboarding-y-objetivo, spec-002-plan-y-sesion-del-dia, spec-003-registro-de-entrenamiento, reglas-de-negocio, constitucion, catalogo-de-ejercicios-base]
+---
+
+# SPEC-010 · Rutina propia del usuario
+
+## 1. Propósito
+
+Que quien ya entrena con una rutina establecida la siga **tal como la tiene**, y que el bot se ocupe de lo que sí aporta: recordarle la sesión de cada día, registrar cada serie con un toque y contar sus días. El bot deja de ser quien prescribe el entrenamiento y pasa a ser un facilitador de la constancia (ADR-019).
+
+El plan generado de [[spec-002-plan-y-sesion-del-dia]] se conserva para quien no tiene rutina.
+
+## 2. Decisiones del PO (2026-11-27)
+
+| Tema | Decisión |
+|---|---|
+| Alcance | Conviven las dos fuentes del plan. La rutina propia es la opción por defecto del onboarding; quien no tiene rutina recibe el plan generado como hoy. |
+| Entrada | Texto con formato fijo, un mensaje por día, leído por un analizador determinista (sin IA) y confirmado con botones. Exige la enmienda 1.1.0 de la [[constitucion]] (principio IV). |
+| Progresión | El bot sugiere la carga y avisa del estancamiento, pero **nunca cambia** ejercicios, series ni repeticiones de la rutina. |
+| Seguridad | Con tamizaje previo a la actividad positivo, la rutina propia se puede usar, con un aviso de cuidado fijo. No se aplica la intensidad baja de RN-SEG-002. |
+
+## 3. Auditoría del alcance
+
+El plan generado es la entrada de casi todo el bot. La estrategia es que la rutina propia produzca **el mismo plan semanal** (`WeeklyPlan`, `PlannedSession`, `PlannedExercise`) que ya consumen los demás módulos, para que el seguimiento no cambie.
+
+### 3.1 No cambia
+
+- Día que cuenta, cierre de días y de semanas, racha, XP, niveles, misiones y logros (SPEC-005).
+- Récords personales, bitácora, `/progreso`, peso, objetivos y mantenimiento (SPEC-006).
+- Motor de política de mensajes, presupuestos, silencio, pausa y planificador (SPEC-007).
+- Tarjeta de sesión, 1 toque por serie, "La hice tal cual", deshacer y dolor (SPEC-003).
+- `/hoy`, "Hoy no puedo" y mover una sesión dentro de la semana (SPEC-002, HU-002-2 y HU-002-3).
+- Comida, `/exportar`, `/borrar_datos`, `/privacidad` y `/lab`.
+
+### 3.2 Se adapta
+
+| Módulo | Cambio | Motivo |
+|---|---|---|
+| `plans/weekly-plan.ts` · `ensureWeek` | Elige entre `generateWeeklyPlan` y `planFromRoutine` según la fuente del plan | RN-RUT-001 |
+| `plans/weekly-plan.ts` · `suggestedLoadsFor` | Acepta ejercicios propios y usa el rango de repeticiones del usuario | RN-RUT-007 |
+| `sessions/plateau.ts` | Con rutina propia, solo avisa; no ofrece estrategias | RN-RUT-008 |
+| `sessions/card.ts` · `exerciseName` y las 8 lecturas de `SESSION_NAMES` | Una función que también devuelve los nombres propios de ejercicios y sesiones. Las pantallas no cambian | RN-RUT-002 |
+| `onboarding/` | Pasos nuevos de §7.1; con rutina propia se omiten nivel y minutos | HU-010-1 a 3 |
+| `messaging/message-settings.ts` | AJ-04 suma [Rutina] | HU-010-6 |
+| `bot/create-bot.ts` | Ruta de texto de la rutina y acción de botón `rt` | RN-RUT-004 |
+| `events/schema.ts` | Eventos de §8.5 y la propiedad `source` en `plan_generated` | Constitución IX |
+
+### 3.3 Es nuevo
+
+- Dominio: analizador de la rutina (`parseRoutineDay`), validación (`validateRoutine`) y plan desde la rutina (`planFromRoutine`), todos puros.
+- Datos: colección `training_routines` y el campo `profile.planSource`.
+- Contenido: plantillas RT-01 a RT-09 y alias de los ejercicios del catálogo.
+
+## 4. Historias de usuario
+
+### HU-010-1 · Elegir mi rutina en el inicio (P1)
+1. **Dado** el onboarding, **cuando** el usuario toca [Tengo mi rutina], **entonces** el bot le pide sus días y la rutina de cada día, y no le pregunta nivel ni minutos.
+2. **Dado** el onboarding, **cuando** toca [Ármame un plan], **entonces** el flujo sigue como en SPEC-001.
+
+### HU-010-2 · Escribir la rutina de cada día (P1)
+1. **Dado** el día lunes, **cuando** escribe "Pecho y tríceps" en una línea y debajo "Press banca 4x8-10 @60", **entonces** el bot lo interpreta como la sesión "Pecho y tríceps" con 4 series de 8 a 10 repeticiones y 60 kg.
+2. **Dado** una línea sin series ni repeticiones, **cuando** la envía, **entonces** el bot dice qué línea falló y por qué, y no guarda nada de ese día hasta que todas las líneas sean válidas.
+3. **Dado** un ejercicio que no está en el catálogo, **cuando** lo escribe, **entonces** el bot pregunta con botones qué trabaja y lo guarda como ejercicio propio.
+
+### HU-010-3 · Revisar y confirmar mi rutina (P1)
+1. **Dado** un día interpretado, **cuando** el bot lo muestra, **entonces** puede tocar [Confirmar] o [Reescribir].
+2. **Dado** todos los días confirmados, **cuando** termina el inicio, **entonces** recibe su plan de la semana con sus sesiones y la de hoy, si toca.
+
+### HU-010-4 · Hacer la sesión de mi rutina (P1)
+1. **Dado** el lunes con "Pecho y tríceps", **cuando** abre `🏋️ Hoy`, **entonces** ve sus ejercicios en su orden, con sus series y repeticiones, y confirma cada serie con 1 toque.
+2. **Dado** que hoy no puede ir al gym, **cuando** elige Casa o Exprés, **entonces** recibe una versión equivalente del catálogo y el día cuenta igual.
+
+### HU-010-5 · Ver la carga sugerida sin que cambie mi rutina (P2)
+1. **Dado** que llegó al tope del rango en las últimas P-019 sesiones de un ejercicio, **cuando** abre la sesión, **entonces** la serie viene precargada con el incremento sugerido y su rutina guardada no cambia.
+2. **Dado** P-022 sesiones sin progreso en un ejercicio, **cuando** termina la sesión, **entonces** recibe un aviso informativo, sin botones que cambien su rutina.
+
+### HU-010-6 · Editar mi rutina (P2)
+1. **Dado** `/ajustes` → [Rutina], **cuando** reescribe el jueves, **entonces** el cambio aplica desde el lunes siguiente y la semana en curso conserva lo registrado.
+
+### HU-010-7 · Cambiar de fuente del plan (P3)
+1. **Dado** un usuario con plan generado, **cuando** elige [Usar mi rutina] en `/ajustes`, **entonces** sigue HU-010-2 y HU-010-3 y su rutina aplica desde el lunes siguiente.
+2. **Dado** un usuario con rutina propia, **cuando** elige [Usar el plan del bot], **entonces** el bot le pide nivel y minutos y genera el plan desde el lunes siguiente. Su rutina queda guardada.
+
+## 5. Requisitos funcionales
+
+| ID | Requisito |
+|---|---|
+| FR-010-01 | El sistema DEBE ofrecer en el onboarding la elección entre rutina propia (primera opción) y plan generado (RN-RUT-001). |
+| FR-010-02 | El sistema DEBE interpretar el texto de la rutina con un analizador determinista del dominio, sin IA ni red (RN-RUT-004). |
+| FR-010-03 | El texto DEBE pasar antes por el detector de expresiones de alerta (RN-SEG-007). |
+| FR-010-04 | El sistema DEBE reconocer los ejercicios del catálogo por su nombre o sus alias; los demás se guardan como ejercicios propios con un patrón elegido con botones (RN-RUT-005). |
+| FR-010-05 | `planFromRoutine` DEBE ser una función pura que devuelve el mismo `WeeklyPlan` que el generador (RN-RUT-002, RN-RUT-006). |
+| FR-010-06 | Ninguna función del sistema DEBE modificar la rutina guardada; solo el usuario la edita (RN-RUT-003). |
+| FR-010-07 | La carga precargada DEBE seguir RN-RUT-007 y no se guarda en la rutina. |
+| FR-010-08 | El texto que escribe el usuario NO DEBE ir a eventos ni registros (RN-RUT-012, RN-DAT-005). |
+| FR-010-09 | `training_routines` DEBE entrar en `/exportar` y en el borrado total (RN-RUT-012). |
+
+## 6. Reglas aplicables
+
+RN-RUT-001 a RN-RUT-012 (nuevas) · RN-PLAN-002, RN-PLAN-007, RN-PLAN-009 y RN-PLAN-010 · RN-ENT-001, RN-ENT-002, RN-ENT-004 y RN-ENT-005 · RN-DQC-001 · RN-SEG-001, RN-SEG-002, RN-SEG-007 y RN-SEG-008 · RN-DAT-005.
+
+Con rutina propia **no aplican** RN-PLAN-001, RN-PLAN-004, RN-PLAN-005 y RN-PLAN-006, que gobiernan el plan generado, ni las estrategias de RN-ENT-003.
+
+## 7. Entradas
+
+### 7.1 Flujo del onboarding con rutina propia
+
+`privacy` → `age` → `goal` → **`plan_source`** → `days` → `time` → `place` → `equipment` → **`routine_day`** (uno por día marcado) → **`routine_review`** → `pre_activity_screening` → `food_body_screening` → `weight` → `height` → `goal_proposal` → `message_intensity` → `quiet_hours` → `summary`.
+
+- Se omiten `level` y `minutes`.
+- `days` reutiliza ON-10 con los límites de P-074. Como P-074 llega hasta 6, siempre queda al menos P-017 día de descanso (RN-RUT-010).
+- `equipment` se mantiene: define la versión Casa (RN-RUT-006).
+
+### 7.2 Formato del texto de un día
+
+Un mensaje por día de entreno. Mayúsculas, tildes y espacios repetidos no importan.
+
+```
+línea 1 (opcional)   <nombre de la sesión>
+línea de ejercicio   <ejercicio> <series>x<repeticiones>[-<repeticiones>] [@<carga>[kg]] [desc <segundos>s | desc <minutos>min]
+```
+
+| Elemento | Regla | Ejemplos válidos |
+|---|---|---|
+| Nombre de la sesión | Primera línea sin el esquema de series. Si falta, la sesión se llama por su día | `Pecho y tríceps` |
+| Ejercicio | Texto antes del esquema | `Press banca`, `Curl martillo` |
+| Series × repeticiones | Entero, `x`, `X` o `×`, y un entero o un rango con `-` o `–` | `4x8`, `4 x 8-10`, `3×12–15` |
+| Carga (opcional) | `@` seguido de un número con punto o coma, con o sin `kg` | `@60`, `@ 62,5 kg` |
+| Descanso (opcional) | `desc` o `descanso` y un número con `s`, `seg` o `min` | `desc 90s`, `descanso 2min` |
+
+Ejemplo de un día completo:
+
+```
+Pecho y tríceps
+Press banca 4x8-10 @60
+Press inclinado con mancuerna 3x10-12
+Fondos 3x12
+Extensión de tríceps en polea 3x12-15 desc 60s
+```
+
+### 7.3 Límites (parámetros nuevos)
+
+Se registran en [[parametros]] con la tarea T-110. Los valores son una propuesta `[supuesto]` para revisión del PO.
+
+| Nombre propuesto | Valor | Para qué |
+|---|---|---|
+| `routine.exercisesPerSession` | 1–12 | Ejercicios por día |
+| `routine.setsRange` | 1–10 | Series por ejercicio |
+| `routine.repsRange` | 1–50 | Repeticiones, con mínimo ≤ máximo |
+| `routine.loadRangeKg` | 0–500, en pasos de 0,5 | Carga indicada |
+| `routine.restSecondsRange` | 15–600 | Descanso indicado |
+| `routine.sessionNameMaxChars` | 24 | Nombre de la sesión |
+| `routine.exerciseNameChars` | 2–40 | Nombre de un ejercicio |
+| `routine.customExercisesMax` | 60 | Ejercicios propios por usuario |
+| `routine.messageMaxChars` | 1500 | Largo del mensaje de un día |
+
+### 7.4 Errores de una línea
+
+El bot responde RT-04 con el número de cada línea que falló y su motivo. Nada se guarda hasta que el día entero es válido.
+
+| Código | Motivo |
+|---|---|
+| `missing_scheme` | No hay series × repeticiones |
+| `sets_out_of_range` · `reps_out_of_range` | Fuera de los límites de §7.3, o mínimo mayor que máximo |
+| `load_invalid` · `rest_invalid` | Carga o descanso mal escritos o fuera de límites |
+| `name_length` | Nombre del ejercicio o de la sesión fuera de límites |
+| `too_many_exercises` · `empty_day` | Más ejercicios de los permitidos, o ninguno |
+| `time_based` | Repeticiones en segundos (`3x45s`); no se admiten en esta versión |
+
+### 7.5 Botones
+
+Acción nueva `rt` en los datos de botón (`v1:rt:<valor>`), dentro del límite de 64 bytes de Telegram.
+
+| Valor | Uso |
+|---|---|
+| `own` · `gen` | Elegir la fuente del plan (RT-01) |
+| `ok_<día>` · `redo_<día>` | Confirmar o reescribir un día (RT-03) |
+| `p_<índice>_<patrón>` | Patrón de un ejercicio propio (RT-05) |
+| `edit` · `days` · `src` | Menú de [Rutina] en `/ajustes` (RT-09) |
+
+## 8. Salidas
+
+### 8.1 Tipos del dominio
+
+```ts
+type PlanSource = 'own' | 'generated';
+
+interface RoutineExercise {
+  readonly exerciseCode: string;         // del catálogo, o `U_<SLUG>` si es propio
+  readonly customName: string | null;    // solo en los propios
+  readonly pattern: MovementPattern;
+  readonly sets: number;
+  readonly reps: { readonly min: number; readonly max: number };
+  readonly loadKg: number | null;        // la carga que escribió, si la escribió
+  readonly restSeconds: number | null;
+}
+
+interface RoutineDay {
+  readonly weekday: Weekday;
+  readonly name: string | null;
+  readonly exercises: readonly RoutineExercise[];
+}
+
+interface TrainingRoutine {
+  readonly days: readonly RoutineDay[];  // entre P-074 días, sin repetir día
+}
+
+type RoutineDayParse =
+  | { ok: true; day: RoutineDay; unknownExercises: readonly string[] }
+  | { ok: false; errors: readonly { line: number; code: RoutineLineError }[] };
+
+parseRoutineDay(text: string, weekday: Weekday, catalog: readonly CatalogEntry[]): RoutineDayParse
+validateRoutine(routine: TrainingRoutine): readonly RoutineIssue[]
+planFromRoutine(input: {
+  routine: TrainingRoutine;
+  weekStart: LocalDate;
+  suggestedLoads: Readonly<Record<string, number>>;
+  catalog: readonly CatalogExercise[];
+  expressExceptions: readonly ExpressException[];
+  homeEquipment: readonly string[];
+}): WeeklyPlan
+```
+
+### 8.2 Plan semanal resultante
+
+| Campo de `WeeklyPlan` | Valor con rutina propia |
+|---|---|
+| `days[].type` | `TRAINING` en los días de la rutina; `REST` en los demás |
+| `session.template` | `CUSTOM` (valor nuevo de `SessionTemplate`) |
+| `session.name` (campo nuevo) | El nombre que escribió, o el del día |
+| `versions.GYM` | Sus ejercicios, en su orden, con sus series y repeticiones |
+| `versions.HOME` · `versions.EXPRESS` | Del catálogo, por patrón y equipamiento, como RN-PLAN-010 |
+| `PlannedExercise.targetReps` | El mínimo de su rango |
+| `PlannedExercise.loadKg` | La sugerencia de RN-RUT-007 |
+| `PlannedExercise.restSeconds` | El que escribió, o P-078 |
+| `nextRotationStart` · `intensity` | `0` · `normal` (RN-RUT-009) |
+
+### 8.3 Datos
+
+| Colección o campo | Contenido | Índices |
+|---|---|---|
+| `training_routines` | `userId`, `version`, `activeFrom` (fecha local del lunes en que aplica), `days[]` según §8.1, `createdAt`, `replacedAt` | `userId+version` único |
+| `users.profile.planSource` | `own` o `generated`. Los usuarios actuales quedan en `generated` | — |
+| `planned_sessions.name` | Nombre de la sesión propia; `null` en las generadas | — |
+
+Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el historial no se pierde. La colección entra en `/exportar` y en el borrado total. [[modelo-de-datos]] se actualiza con la tarea T-112.
+
+### 8.4 Mensajes (propuesta para [[plantillas-de-mensajes]] con T-113)
+
+| ID | Momento | Texto |
+|---|---|---|
+| RT-01 | Paso `plan_source` | ¿Ya tienes una rutina que sigues? Me la pasas y te ayudo a cumplirla. Si no, te armo un plan. [Tengo mi rutina] [Ármame un plan] |
+| RT-02 | Pedir un día | Escribe tu rutina del {dia}: en la primera línea el nombre de la sesión y debajo un ejercicio por línea, así: Press banca 4x8-10 @60 |
+| RT-03 | Día interpretado | {dia} · {sesion}:{lineas} ¿Está bien? [Confirmar] [Reescribir] |
+| RT-04 | Líneas con error | No entendí estas líneas:{errores} Escribe cada ejercicio con series x repeticiones, por ejemplo Sentadilla 4x6-8. |
+| RT-05 | Ejercicio propio | ¿Qué trabaja {ejercicio}? [Pecho] [Hombro] [Espalda: remo] [Espalda: jalón] [Cuádriceps] [Femoral y glúteo] [Una pierna] [Brazos] [Abdomen] |
+| RT-06 | Rutina guardada | Listo, tu rutina quedó así:{resumen} Cada día te aviso con tu sesión. |
+| RT-07 | Tamizaje positivo con rutina propia `[VALIDAR-PROFESIONAL]` | Por lo que respondiste en el tamizaje, consulta a un médico antes de entrenar fuerte. Tu rutina queda activa: si algo te duele o te sientes mal, detente. |
+| RT-08 | Estancamiento con rutina propia | {ejercicio} lleva {sesiones} sesiones sin subir. Tu rutina no cambia; si quieres ajustarla, usa /ajustes. |
+| RT-09 | `/ajustes` → [Rutina] | ¿Qué quieres cambiar? [Reescribir un día] [Cambiar días] [Usar el plan del bot] |
+
+- RT-05 traduce cada botón a un patrón: Pecho `PUSH_H`, Hombro `PUSH_V`, Espalda: remo `PULL_H`, Espalda: jalón `PULL_V`, Cuádriceps `SQUAT`, Femoral y glúteo `HINGE`, Una pierna `SINGLE_LEG`, Brazos `ARMS`, Abdomen `CORE`.
+- Para un usuario con plan generado, RT-09 cambia [Usar el plan del bot] por [Usar mi rutina].
+
+### 8.5 Eventos (para [[plan-de-medicion]] con T-116)
+
+| Evento | Propiedades |
+|---|---|
+| `plan_source_chosen` | `source` (`own`·`generated`) · `context` (`onboarding`·`settings`) |
+| `routine_day_saved` | `exercises` · `customExercises` · `attempts` |
+| `routine_parse_failed` | `errors` · `firstCode` (código de §7.4) |
+| `routine_saved` | `trainingDays` · `exercises` · `customExercises` · `context` |
+| `plan_generated` (existente) | Suma `source` |
+
+Ningún evento lleva nombres de ejercicios ni texto de la rutina.
+
+## 9. Criterios de éxito
+
+| ID | Criterio |
+|---|---|
+| SC-010-1 | Cargar una rutina de 5 días con 6 ejercicios cada uno toma ≤ 15 minutos (prueba del fundador). |
+| SC-010-2 | Toda línea válida se interpreta igual al escribirla de nuevo en su forma canónica (prueba de propiedades). |
+| SC-010-3 | Ninguna función cambia la rutina guardada: 0 diferencias tras generar planes, cerrar semanas y detectar estancamientos (prueba de propiedades). |
+| SC-010-4 | Confirmar una serie de la rutina propia sigue costando 1 toque (RN-ENT-001). |
+
+## 10. Casos límite
+
+- **Ejercicios por tiempo** (`3x45s`): se rechazan con `time_based` en esta versión.
+- **Superseries, series descendentes y RIR:** se escriben como ejercicios separados; el bot no las agrupa.
+- **Patrón sin versión C:** se compensa como dice RN-PLAN-010.
+- **Mover una sesión:** HU-002-3 sigue igual, pero la sesión movida conserva su nombre y sus ejercicios.
+- **Usuario actual con plan generado:** sigue igual hasta que elija [Usar mi rutina].
+
+## 11. Riesgos
+
+- **Seguridad (decisión del PO):** permitir la rutina propia con tamizaje positivo deja sin efecto la intensidad baja de RN-SEG-002 para ese caso. RN-RUT-009 y RT-07 quedan `[VALIDAR-PROFESIONAL]` antes de la alfa (Q4).
+- **Constitución:** la ruta de texto de la rutina amplía el principio IV (enmienda 1.1.0). El analizador es determinista y el texto pasa primero por el detector de alertas.
+- **Medición:** con rutina propia, H02 mide el efecto del recordatorio y del registro, no el de un plan armado por el bot. Para el N-de-1 es una ventaja: A1 y B usan la misma rutina.
+
+## 12. Fuera de alcance
+
+Importar rutinas de otras apps o de archivos, rutinas por bloques o con semanas distintas, ejercicios por tiempo, superseries agrupadas, y sugerencias de la IA sobre la rutina.
+
+## 13. Aclaraciones pendientes
+
+- `[NEEDS CLARIFICATION]` ¿Una edición de la rutina aplica desde el lunes siguiente (propuesta, igual que T-045) o desde mañana para los días sin registros?
+- `[NEEDS CLARIFICATION]` ¿Las versiones Casa y Exprés salen del catálogo por patrón (propuesta) o la rutina propia solo tiene la versión Gym?
+- `[NEEDS CLARIFICATION]` Valores de los límites de §7.3.
+- `[NEEDS CLARIFICATION: Q4]` Validación profesional de RN-RUT-009 y RT-07.
+
+## 14. Plan de implementación
+
+Tareas de M11 en [[tareas-fase-0]], de adentro hacia afuera:
+
+1. **T-110 · Dominio:** analizador, validación y alias del catálogo, con pruebas primero.
+2. **T-111 · Dominio:** `planFromRoutine` y versiones Casa y Exprés.
+3. **T-112 · Datos:** `training_routines`, `planSource` y `ensureWeek` con las dos fuentes.
+4. **T-113 · Onboarding:** pasos nuevos y textos RT-01 a RT-07.
+5. **T-114 · Sesión:** nombres propios, carga sugerida y aviso de estancamiento.
+6. **T-115 · Ajustes:** [Rutina] en `/ajustes`.
+7. **T-116 · Medición:** eventos de §8.5.

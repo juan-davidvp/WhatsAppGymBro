@@ -339,7 +339,7 @@
 			"x": 1380,
 			"y": 0,
 			"width": 360,
-			"height": 814,
+			"height": 890,
 			"color": "6",
 			"label": "Output · specs — Specs de la Fase 0"
 		},
@@ -430,6 +430,15 @@
 			"file": "output/sdd/specs/spec-009-seguridad-y-privacidad.md",
 			"x": 1400,
 			"y": 730,
+			"width": 320,
+			"height": 60
+		},
+		{
+			"id": "n-spec-010-rutina-propia",
+			"type": "file",
+			"file": "output/sdd/specs/spec-010-rutina-propia.md",
+			"x": 1400,
+			"y": 806,
 			"width": 320,
 			"height": 60
 		},

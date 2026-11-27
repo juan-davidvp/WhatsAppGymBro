@@ -4,7 +4,7 @@ tipo: decision
 hito: H3
 estado: en-revision
 creado: 2026-10-05
-actualizado: 2026-10-19
+actualizado: 2026-11-27
 fuentes: [F01, F14, F16, F23, F41, F42, F45, F46, F47, F50, F51, F52, F56, F57, F62, F63, F64, F69, F70, F71, F72, F75, F76, F77]
 relacionados: [propuesta-de-valor, reglas-de-negocio, plan-tecnico, seguridad-y-cumplimiento]
 ---
@@ -33,6 +33,7 @@ relacionados: [propuesta-de-valor, reglas-de-negocio, plan-tecnico, seguridad-y-
 | ADR-016 | Colombia como mercado cabeza de playa | propuesto (supuesto, Q1) | 2026-10-18 |
 | ADR-017 | Un solo repositorio: bóveda + código | propuesto | 2026-10-18 |
 | ADR-018 | Modo mantenimiento como objetivo de primera clase | propuesto | 2026-10-18 |
+| ADR-019 | Rutina propia del usuario como fuente principal del plan | **aceptado** (PO, 2026-11-27) | 2026-11-27 |
 
 ---
 
@@ -118,3 +119,9 @@ relacionados: [propuesta-de-valor, reglas-de-negocio, plan-tecnico, seguridad-y-
 - **Decisión (propuesta):** al cumplir el objetivo, ofrecer mantener o nueva fase; mantenimiento con 2 sesiones/semana, banda ± 2 % y maestría.
 - **Fundamento:** fuerza y tamaño se mantienen con dosis mínimas (`F52`); FB-001-10.
 - **Consecuencias:** (+) el producto conserva propósito tras el éxito; (−) contenido adicional (temporadas de maestría).
+
+## ADR-019 · Rutina propia del usuario como fuente principal del plan
+- **Contexto:** el plan generado se pensó para principiantes. Quien ya entrena con una rutina consolidada no quiere que el bot la cambie; necesita que lo ayude a cumplirla (PO, 2026-11-27).
+- **Decisión (aceptada, PO 2026-11-27):** el plan tiene dos fuentes y la rutina propia es la opción por defecto del onboarding. El usuario la escribe en texto con formato fijo, que un analizador sin IA interpreta. El bot sugiere la carga y avisa del estancamiento, pero nunca cambia la rutina. Con el tamizaje positivo se permite con un aviso de cuidado, sin intensidad baja.
+- **Alternativas:** reemplazar el generador; cargar la rutina solo con botones del catálogo; enviarla en un archivo CSV.
+- **Consecuencias:** (+) sirve a usuarios con experiencia y hace comparables las fases A1 y B del N-de-1. (−) Abre una ruta de texto nueva (constitución 1.1.0), crea una excepción de seguridad a RN-SEG-002 que debe validar un profesional, y H02 deja de medir el efecto de un plan armado por el bot. Spec: [[spec-010-rutina-propia]].

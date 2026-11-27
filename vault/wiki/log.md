@@ -886,3 +886,13 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 - **Ruta nueva:** [[guia-despliegue-railway]] §4.1 explica `railway up` desde `app/`, que sube el código y Railway construye con el `Dockerfile` (`F110`).
 - **`app/.railwayignore`:** deja fuera el `.env` local, `infra/` y las pruebas al subir.
 - **No se usa una imagen de Docker Hub:** con Trial o Hobby tendría que ser pública (`F109`) y dejaría el código a la vista.
+
+## [2026-11-27] decision | Rutina propia del usuario (ADR-019) y constitución 1.1.0
+- **Decisiones del PO:** las dos fuentes del plan conviven y la rutina propia va por defecto; se escribe en texto con formato fijo, sin IA; el bot sugiere carga y avisa del estancamiento sin cambiar la rutina; con el tamizaje positivo se permite con un aviso de cuidado.
+- **Constitución 1.1.0 (MENOR):** la descripción del producto incluye la rutina propia y el principio IV suma la ruta de texto de la rutina. No se elimina ni se redefine ningún principio.
+- **Reglas:** RN-RUT-001 a RN-RUT-012 nuevas; RN-SEG-002 remite a RN-RUT-009. RN-RUT-006 y RN-RUT-011 quedan como `[supuesto]` y RN-RUT-009 como `[VALIDAR-PROFESIONAL]`.
+
+## [2026-11-27] crear | SPEC-010 rutina propia
+- [[spec-010-rutina-propia]]: auditoría de impacto, historias, reglas, formato de entrada, tipos de salida, datos, mensajes y eventos propuestos.
+- La rutina propia produce el mismo plan semanal que el generador, así que día que cuenta, juego, progreso, récords y mensajes no cambian.
+- Tareas T-110 a T-116 en el hito M11. Los parámetros, plantillas y eventos se registran con su tarea para no desalinear la bóveda del código.
