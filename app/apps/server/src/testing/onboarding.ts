@@ -50,3 +50,34 @@ export const ONBOARDED_GYM_LXV: readonly FlowStep[] = [
   'Normal',
   'Me sirve',
 ];
+
+/**
+ * Onboarding con rutina propia (SPEC-010): autoriza, gana músculo, L-X por la mañana
+ * en gym. Lunes "Pecho y tríceps" (press banca 4x8-10 @60 kg y aperturas en máquina
+ * 3x12 @10 barras, ejercicio propio de pecho); miércoles "Pierna" (prensa 4x10 @135 lb).
+ */
+export const ONBOARDED_OWN_ROUTINE: readonly FlowStep[] = [
+  'Acepto',
+  'Sí',
+  'Ganar músculo',
+  'Tengo mi rutina',
+  'L',
+  'X',
+  'Listo',
+  'Mañana',
+  'Gym',
+  { text: 'Pecho y tríceps\nPress banca 4x8-10 @60 kg\nAperturas en máquina 3x12 @10 barras' },
+  'Pecho',
+  'Confirmar',
+  { text: 'Pierna\nPrensa 4x10 @135 lb' },
+  'Confirmar',
+  'Todo NO',
+  'No',
+  'No',
+  'No',
+  'No',
+  'No',
+  'Prefiero no decirlo',
+  'Normal',
+  'Me sirve',
+];

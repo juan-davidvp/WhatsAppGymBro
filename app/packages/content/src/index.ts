@@ -33,6 +33,7 @@ export {
   ROUTINE_UNIT_BUTTONS,
   routineErrorLines,
   routineSessionName,
+  sessionName,
 } from './routine.js';
 export { EXPORT_CSV, EXPORT_JSON_FILE, EXPORT_ZIP_PREFIX, type ExportCsvKey } from './export.js';
 export { LAB_NO_DATA, labDecimal, labMealEntry, labPercent } from './lab.js';

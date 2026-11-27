@@ -1,5 +1,5 @@
 import { PARAMETERS, rescheduleSession, type LocalDate } from '@gymbro/domain';
-import { SESSION_NAMES, renderTemplate } from '@gymbro/content';
+import { renderTemplate, sessionName } from '@gymbro/content';
 import {
   MOBILITY_SOURCE,
   dayCounts,
@@ -72,7 +72,7 @@ async function todayFor(
     templateReply(
       'PL-01',
       td,
-      renderTemplate('PL-01', { sesion: SESSION_NAMES[day.session.template], minutos: minutes }),
+      renderTemplate('PL-01', { sesion: sessionName(day.session), minutos: minutes }),
     ),
   ];
 }
@@ -81,8 +81,9 @@ async function todayFor(
 async function moveTargets(user: UserRecord, deps: TrainingDeps): Promise<LocalDate[]> {
   const week = await currentWeek(user, deps);
   const date = today(user, deps);
-  if (!week || !user.profile.level) return [];
-  const level = user.profile.level;
+  // RN-RUT-010: con rutina propia no aplica el límite de días seguidos de los novatos.
+  const level = user.profile.planSource === 'own' ? 'intermediate' : user.profile.level;
+  if (!week || !level) return [];
   return week.days
     .filter((d) => d.date > date && d.type === 'REST')
     .map((d) => d.date)
@@ -174,7 +175,7 @@ export async function answerToday(
       await deps.events.emit('session_rescheduled', subject, {});
       return [
         plain('HN-05', {
-          sesion: SESSION_NAMES[day.session.template],
+          sesion: sessionName(day.session),
           dia: dayLabel(to).toLowerCase(),
         }),
       ];

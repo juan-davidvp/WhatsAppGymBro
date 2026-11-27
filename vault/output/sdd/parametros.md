@@ -79,6 +79,8 @@ relacionados: [reglas-de-negocio, plan-tecnico, estrategia-de-pruebas]
 | P-110 | `routine.customUnitMaxChars` | 12 letras | — | RN-RUT-013 | No | `[supuesto]` |
 | P-111 | `routine.customExercisesMax` | 60 ejercicios propios por usuario | — | RN-RUT-005 | No | `[supuesto]` |
 | P-112 | `routine.messageMaxChars` | 1500 caracteres por día | — | RN-RUT-004 | No | `[supuesto]` |
+| P-113 | `routine.lbIncrements` | 5 lb tren superior · 10 lb tren inferior | — | RN-RUT-007 | No | [V] |
+| P-114 | `routine.customUnitIncrement` | 1 posición | — | RN-RUT-007 | No | `[supuesto]` |
 
 ## Nutrición
 

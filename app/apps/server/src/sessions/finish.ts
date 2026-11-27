@@ -1,4 +1,4 @@
-import { SESSION_NAMES, renderTemplate, templateById } from '@gymbro/content';
+import { renderTemplate, sessionName, templateById } from '@gymbro/content';
 import {
   PARAMETERS,
   addDays,
@@ -13,6 +13,7 @@ import {
   type LoggedEntry,
   type SessionExercise,
   type SessionVariant,
+  sessionExercisesFrom,
 } from '@gymbro/domain';
 import { recordDayActivity, sessionSource, withWeekLine } from '../days/day-status.js';
 import { unlockAchievement } from '../days/achievements.js';
@@ -199,7 +200,7 @@ export async function yesterdayPrompt(user: UserRecord, deps: TrainingDeps): Pro
   const [label = ''] = templateById('HY-04').buttons;
   return [
     {
-      text: renderTemplate('HY-04', { sesion: SESSION_NAMES[pending.session.template] }),
+      text: renderTemplate('HY-04', { sesion: sessionName(pending.session) }),
       buttons: [button(label, { action: 'td', value: 'asis_yesterday' })],
     },
   ];
@@ -218,19 +219,14 @@ export async function logYesterdayAsPlanned(
     date: pending.date,
     plannedSessionId: pending.session.id,
     template: pending.session.template,
+    ...(pending.session.name === undefined ? {} : { name: pending.session.name }),
     variant,
     status: 'active',
     startedAt: deps.clock(),
     endedAt: null,
     loggedAsPlanned: false,
     progress: {
-      exercises: pending.session.versions[variant].exercises.map((e) => ({
-        exerciseCode: e.exerciseCode,
-        pattern: e.pattern,
-        sets: e.sets,
-        targetReps: e.targetReps,
-        loadKg: e.loadKg,
-      })),
+      exercises: sessionExercisesFrom(pending.session.versions[variant].exercises),
       cursor: null,
       pending: { reps: 0, loadKg: 0 },
       logged: [],

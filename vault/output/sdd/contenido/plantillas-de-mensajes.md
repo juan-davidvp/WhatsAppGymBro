@@ -3,7 +3,7 @@ titulo: Plantillas de mensajes (contenido versionado)
 tipo: sdd-contenido
 hito: H3
 estado: borrador
-version: 0.26.0
+version: 0.27.0
 creado: 2026-10-18
 actualizado: 2026-11-27
 deriva_de: [voz-y-marca, proactividad-sin-spam, cada-dia-cuenta, seguridad-y-cumplimiento]
@@ -440,6 +440,7 @@ Columnas de cada CSV:
 | RT-05 | ¿Qué trabaja {ejercicio}? [Pecho] [Hombro] [Espalda: remo] [Espalda: jalón] [Cuádriceps] [Femoral y glúteo] [Una pierna] [Brazos] [Abdomen] |
 | RT-06 | Listo, tu rutina quedó así:{resumen} Cada día te aviso con tu sesión. |
 | RT-07 | Por lo que respondiste en el tamizaje, consulta a un médico antes de entrenar fuerte. Tu rutina queda activa: si algo te duele o te sientes mal, detente. |
+| RT-08 | {ejercicio} lleva {sesiones} sesiones sin subir. Tu rutina no cambia; si quieres ajustarla, usa /ajustes. |
 | RT-10 | ¿En qué unidad está la carga de {ejercicio} ({valor})? [kg] [lb] [Barras] [Placas] [Otra] |
 | RT-11 | Escribe el nombre de la unidad de tu máquina, por ejemplo pines. |
 
@@ -447,6 +448,7 @@ Columnas de cada CSV:
 > - **RT-10:** [kg] y [lb] son esas unidades; [Barras] y [Placas], unidades libres con esa etiqueta en minúsculas; [Otra] pide la etiqueta con RT-11.
 > - **RT-03 y RT-06:** cada ejercicio va en su forma canónica (`Press de banca con barra 4x8-10 @60 kg desc 90s`) y cada día como `{dia} · {sesion}`.
 > - **RT-04:** cada error va en su línea como `Línea {n}: {motivo}`; los que tocan todo el mensaje (línea 0), como `Todo el día: {motivo}`.
+> - **RT-08:** sale al terminar una sesión de la rutina propia, una vez por ejercicio, en lugar de ES-01 y sin botones (RN-RUT-008). `{sesiones}` = P-022.
 
 #### Motivos de RT-04
 

@@ -10,11 +10,12 @@ import {
   repRangeFor,
   weekStartOf,
   type PlateauStrategy,
+  type SessionExercise,
 } from '@gymbro/domain';
 import { button, plain, type Reply } from '../onboarding/replies.js';
 import { discardWeekIfUnused } from '../plans/weekly-plan.js';
 import type { UserRecord, WorkoutSessionRecord } from '../ports/repositories.js';
-import { exerciseName } from './card.js';
+import { exerciseLabel, exerciseName } from './card.js';
 import type { TrainingDeps } from './deps.js';
 
 /**
@@ -47,6 +48,29 @@ async function isStalled(userId: string, code: string, deps: TrainingDeps): Prom
   return plateauStrategy([...bySession.values()].map(bestOfSession)) !== null;
 }
 
+/**
+ * RN-RUT-008: con rutina propia, el estancamiento solo se avisa con RT-08, sin botones.
+ * Se guarda como estrategia `notice` para avisar una sola vez por ejercicio; no cambia
+ * ningún plan.
+ */
+async function noticeOnly(
+  user: UserRecord,
+  session: WorkoutSessionRecord,
+  exercise: SessionExercise,
+  deps: TrainingDeps,
+): Promise<Reply> {
+  await deps.adjustments.save(user.id, {
+    exerciseCode: exercise.exerciseCode,
+    strategy: 'notice',
+    fromWeek: nextWeekOf(session),
+    replacementCode: null,
+  });
+  return plain('RT-08', {
+    ejercicio: exerciseLabel(exercise),
+    sesiones: PARAMETERS.training.plateauSessions,
+  });
+}
+
 /** ES-01 para el primer ejercicio estancado de la sesión que no tenga ya una estrategia. */
 export async function plateauPrompt(
   sessionId: string,
@@ -60,10 +84,11 @@ export async function plateauPrompt(
     if (chosen.has(exercise.exerciseCode)) continue;
     if (!(await isStalled(user.id, exercise.exerciseCode, deps))) continue;
     await deps.events.emit('plateau_detected', { userId: user.id, timezone: user.timezone }, {});
+    if (session.template === 'CUSTOM') return [await noticeOnly(user, session, exercise, deps)];
     return [
       {
         text: renderTemplate('ES-01', {
-          ejercicio: exerciseName(exercise.exerciseCode),
+          ejercicio: exerciseLabel(exercise),
           sesiones: PARAMETERS.training.plateauSessions,
         }),
         buttons: templateById('ES-01').buttons.map((label) =>
@@ -91,7 +116,7 @@ export async function answerPlateau(
   const exercise = match ? session?.progress.exercises[Number(match[2])] : undefined;
   const strategy = match ? STRATEGY_BY_LETTER[match[1] ?? ''] : undefined;
   if (!session || session.userId !== user.id || !exercise || !strategy) return [];
-  const name = exerciseName(exercise.exerciseCode);
+  const name = exerciseLabel(exercise);
   const fromWeek = nextWeekOf(session);
   const goal = user.profile.goalType ?? 'consistency';
 

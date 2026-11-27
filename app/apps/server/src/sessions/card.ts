@@ -1,4 +1,4 @@
-import { EXERCISES, SESSION_NAMES, renderTemplate, templateById } from '@gymbro/content';
+import { EXERCISES, renderTemplate, sessionName, templateById } from '@gymbro/content';
 import { PARAMETERS, plannedSetCount } from '@gymbro/domain';
 import type { CallbackAction } from '../bot/callback-data.js';
 import { button, type Button, type Reply } from '../onboarding/replies.js';
@@ -26,6 +26,14 @@ const AS_PLANNED_LABEL = 'La hice tal cual';
 
 export function exerciseName(code: string): string {
   return EXERCISES.find((e) => e.code === code)?.name ?? code;
+}
+
+/** RN-RUT-005: el nombre propio del ejercicio (rutina propia) o el del catálogo. */
+export function exerciseLabel(exercise: {
+  readonly exerciseCode: string;
+  readonly customName?: string;
+}): string {
+  return exercise.customName ?? exerciseName(exercise.exerciseCode);
 }
 
 /** ¿El ejercicio usa equipo? Sin equipo ("Ninguno") es peso corporal. */
@@ -62,7 +70,7 @@ export function renderCard(session: WorkoutSessionRecord, now: Date, edit = fals
   if (!progress.cursor) {
     const [finish] = templateById('SC-02').buttons;
     return {
-      text: renderTemplate('SC-02', { hechas: done, sesion: SESSION_NAMES[session.template] }),
+      text: renderTemplate('SC-02', { hechas: done, sesion: sessionName(session) }),
       buttons: [...undo, sessionButton(session, finish ?? '', 'finish')],
       edit,
     };
@@ -82,7 +90,7 @@ export function renderCard(session: WorkoutSessionRecord, now: Date, edit = fals
   const others = rest.slice(hasLoad ? 4 : 2);
   return {
     text: renderTemplate('SC-01', {
-      ejercicio: exerciseName(exercise?.exerciseCode ?? ''),
+      ejercicio: exercise ? exerciseLabel(exercise) : '',
       serie: progress.cursor.set + 1,
       series: exercise?.sets ?? 0,
       reps: progress.pending.reps,

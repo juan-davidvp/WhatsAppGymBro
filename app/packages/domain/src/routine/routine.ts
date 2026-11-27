@@ -162,6 +162,11 @@ export function customExerciseCode(name: string): string {
   return `${CUSTOM_CODE_PREFIX}${slug}`.slice(0, CUSTOM_CODE_MAX_CHARS);
 }
 
+/** RN-RUT-005: ¿es el código de un ejercicio propio? (los del catálogo no empiezan así). */
+export function isCustomExerciseCode(code: string): boolean {
+  return code.startsWith(CUSTOM_CODE_PREFIX);
+}
+
 function catalogIndex(catalog: readonly RoutineCatalogEntry[]): Map<string, RoutineCatalogEntry> {
   const index = new Map<string, RoutineCatalogEntry>();
   for (const entry of catalog) {

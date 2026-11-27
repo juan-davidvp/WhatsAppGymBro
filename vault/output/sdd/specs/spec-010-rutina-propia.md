@@ -4,7 +4,7 @@ tipo: sdd-spec
 id: SPEC-010
 hito: H3
 estado: borrador
-version: 0.5.0
+version: 0.6.0
 fase: 0
 prioridad: P1
 depende_de: [SPEC-001, SPEC-002, SPEC-003]
@@ -181,7 +181,7 @@ La etiqueta de una unidad libre se guarda en minúsculas, tal como la escribió,
 
 ### 7.4 Límites (parámetros nuevos)
 
-P-103 a P-112 están en [[parametros]] desde T-110; los incrementos y el paso en libras se registran con T-114 y T-117. Los valores son una propuesta `[supuesto]` para revisión del PO.
+P-103 a P-112 están en [[parametros]] desde T-110; los incrementos en libras (P-113) y en unidad libre (P-114), desde T-114; el paso en libras de la tarjeta se registra con T-117. Los valores son una propuesta `[supuesto]` para revisión del PO.
 
 | Parámetro | Valor | Para qué |
 |---|---|---|
@@ -190,7 +190,8 @@ P-103 a P-112 están en [[parametros]] desde T-110; los incrementos y el paso en
 | P-105 · `routine.repsRange` | 1–50 | Repeticiones, con mínimo ≤ máximo |
 | P-106 · `routine.maxLoad` | 0–500 en kg; 0–1100 en lb; 0–100 en unidad libre | Carga indicada |
 | P-110 · `routine.customUnitMaxChars` | 12, solo letras | Etiqueta de una unidad libre |
-| `training.lbIncrements` | 5 lb tren superior · 10 lb tren inferior `[V]` | Incremento de RN-RUT-007 en libras |
+| P-113 · `routine.lbIncrements` | 5 lb tren superior · 10 lb tren inferior `[V]` | Incremento de RN-RUT-007 en libras |
+| P-114 · `routine.customUnitIncrement` | 1 posición | Incremento de RN-RUT-007 en una unidad libre |
 | `training.lbStep` | 5 lb | Paso de [−lb] [+lb] en la tarjeta |
 | P-107 · `routine.restSecondsRange` | 15–600 | Descanso indicado |
 | P-108 · `routine.sessionNameMaxChars` | 24 | Nombre de la sesión |
@@ -354,7 +355,7 @@ Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el 
 | `routine_saved` | `trainingDays` · `exercises` · `customExercises` · `context` |
 | `plan_generated` (existente) | Suma `source` |
 
-Ningún evento lleva nombres de ejercicios ni texto de la rutina.
+Ningún evento lleva nombres de ejercicios ni texto de la rutina. Como el código de un ejercicio propio sale de su nombre, `pr_detected` lo envía como `CUSTOM` (T-114).
 
 ## 9. Criterios de éxito
 
@@ -375,6 +376,8 @@ Ningún evento lleva nombres de ejercicios ni texto de la rutina.
 - **Usuario actual con plan generado:** sigue igual hasta que elija [Usar mi rutina].
 - **Cambio de máquina o de unidad:** si un ejercicio pasa de barras a kg, la comparación de récords y de progresión empieza de nuevo en la unidad nueva; la historia anterior se conserva.
 - **Peso corporal:** un ejercicio sin carga no tiene unidad y se compara por repeticiones, como hoy.
+- **Estancamiento con rutina propia:** RT-08 sale una sola vez por ejercicio; queda registrado como estrategia `notice` en `exercise_adjustments`, que no cambia ningún plan (RN-RUT-008).
+- **Carga sugerida en libras o unidades libres:** hasta T-117 las series se registran en kg, así que en esas unidades se precarga lo escrito; con T-117 se aplica RN-RUT-007 con su historial.
 - **Día sin versión exprés:** si todos los patrones del día son de los que el catálogo omite en exprés (por ejemplo, un día solo de brazos), la versión C queda vacía y el bot no ofrece [Exprés] ese día (T-114) `[supuesto]`.
 - **El mismo ejercicio en dos unidades:** la carga sugerida (RN-RUT-007) solo se aplica en la unidad con que se escribió ese ejercicio la primera vez; en la otra, se precarga lo escrito hasta T-117.
 

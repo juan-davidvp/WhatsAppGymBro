@@ -1,7 +1,8 @@
-import { SESSION_NAMES, renderTemplate, templateById } from '@gymbro/content';
+import { renderTemplate, sessionName, templateById } from '@gymbro/content';
 import {
   addDays,
   operationalDate,
+  sessionExercisesFrom,
   startProgress,
   weekStartOf,
   type LocalDate,
@@ -54,7 +55,7 @@ export async function startSession(
     const [resume, fresh] = templateById('SC-04').buttons;
     return [
       {
-        text: renderTemplate('SC-04', { sesion: SESSION_NAMES[active.template] }),
+        text: renderTemplate('SC-04', { sesion: sessionName(active) }),
         buttons: [
           button(resume ?? '', { action: 'td', value: 'resume' }),
           button(fresh ?? '', { action: 'td', value: `new_${variant.toLowerCase()}` }),
@@ -70,18 +71,15 @@ export async function startSession(
       endedAt: deps.clock(),
     });
 
-  const exercises: SessionExercise[] = plannedSession.versions[variant].exercises.map((e) => ({
-    exerciseCode: e.exerciseCode,
-    pattern: e.pattern,
-    sets: e.sets,
-    targetReps: e.targetReps,
-    loadKg: e.loadKg,
-  }));
+  const exercises: SessionExercise[] = sessionExercisesFrom(
+    plannedSession.versions[variant].exercises,
+  );
   const session = await deps.workouts.create({
     userId: user.id,
     date,
     plannedSessionId: plannedSession.id,
     template: plannedSession.template,
+    ...(plannedSession.name === undefined ? {} : { name: plannedSession.name }),
     variant,
     status: 'active',
     startedAt: deps.clock(),

@@ -1,4 +1,4 @@
-import { SESSION_NAMES, WEEKDAY_NAMES } from '@gymbro/content';
+import { WEEKDAY_NAMES, sessionName } from '@gymbro/content';
 import {
   WEEK_DAYS,
   dailyProteinGoal,
@@ -29,7 +29,7 @@ export const planReady: Composer = async (user, date, deps) => {
   const today = operationalDate(deps.clock(), user.timezone);
   const week = await ensureWeek(user, weekStartOf(date), deps);
   const planned = week?.days.find((d) => d.date === date)?.session;
-  const sesion = planned ? SESSION_NAMES[planned.template] : '';
+  const sesion = planned ? sessionName(planned) : '';
   const minutos = planned ? Math.round(planned.versions.GYM.estimatedMinutes) : 0;
 
   if (today < date) {

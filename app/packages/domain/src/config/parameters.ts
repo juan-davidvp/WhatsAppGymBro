@@ -143,6 +143,10 @@ export const PARAMETERS = {
     customExercisesMax: 60,
     /** P-112 · RN-RUT-004 · [supuesto] · caracteres del mensaje de un día */
     messageMaxChars: 1500,
+    /** P-113 · RN-RUT-007 · [V] · lb que sube la progresión doble en libras */
+    lbIncrements: { upperBody: 5, lowerBody: 10 },
+    /** P-114 · RN-RUT-007 · [supuesto] · posiciones que sube en una unidad libre */
+    customUnitIncrement: 1,
   },
   nutrition: {
     /** P-026 · RN-NUT-002 · [V] · g por kg y día */

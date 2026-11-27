@@ -4,6 +4,7 @@ import {
   type MovementPattern,
   type RoutineLineError,
   type RoutineLineIssue,
+  type SessionTemplate,
 } from '@gymbro/domain';
 import { SESSION_NAMES } from './onboarding.js';
 
@@ -86,6 +87,14 @@ export function routineErrorLines(errors: readonly RoutineLineIssue[]): string {
       return `\n${line === 0 ? WHOLE_DAY_PREFIX : `${LINE_PREFIX} ${line}`}: ${reason}`;
     })
     .join('');
+}
+
+/** `{sesion}` en las pantallas: el nombre que le dio el usuario o el de su plantilla (§5). */
+export function sessionName(session: {
+  readonly template: SessionTemplate;
+  readonly name?: string | null;
+}): string {
+  return session.name ?? SESSION_NAMES[session.template];
 }
 
 /** `{sesion}` de RT-03 y RT-06: el nombre que escribió o «tu rutina» (catálogo §5). */

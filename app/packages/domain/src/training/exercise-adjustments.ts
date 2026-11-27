@@ -17,7 +17,8 @@ import { estimated1RM, type MovementPattern } from './training.js';
  * elegida y la aplica al generar cada semana.
  */
 
-export type PlateauStrategy = 'variant' | 'range' | 'deload';
+/** `notice`: con rutina propia solo se avisó (RN-RUT-008); no cambia ningún plan. */
+export type PlateauStrategy = 'variant' | 'range' | 'deload' | 'notice';
 
 export interface ExerciseAdjustment {
   readonly exerciseCode: string;

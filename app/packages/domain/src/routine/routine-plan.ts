@@ -18,6 +18,11 @@ import {
 } from '../plan/plan.js';
 import { addDays, weekdayOf, type LocalDate } from '../time/zoned.js';
 import {
+  BODY_REGION_BY_PATTERN,
+  reachedTopOfRange,
+  type MovementPattern,
+} from '../training/training.js';
+import {
   loadUnitLabel,
   validateRoutine,
   type Load,
@@ -56,6 +61,38 @@ const KG: LoadUnit = { kind: 'kg' };
 /** RN-RUT-013: carga de un ejercicio del plan con su unidad; sin `load`, es `loadKg` en kg. */
 export function plannedLoad(exercise: PlannedExercise): Load {
   return exercise.load ?? { value: exercise.loadKg, unit: KG };
+}
+
+/** RN-RUT-007: incremento de la progresión doble en la unidad de la carga. */
+export function routineLoadIncrement(unit: LoadUnit, pattern: MovementPattern): number {
+  if (unit.kind === 'custom') return PARAMETERS.routine.customUnitIncrement;
+  const lower = BODY_REGION_BY_PATTERN[pattern] === 'lower';
+  if (unit.kind === 'lb') {
+    const { lbIncrements } = PARAMETERS.routine;
+    return lower ? lbIncrements.lowerBody : lbIncrements.upperBody;
+  }
+  const { lowerBodyIncrementKg, upperBodyIncrementKg } = PARAMETERS.training;
+  return lower ? lowerBodyIncrementKg : upperBodyIncrementKg;
+}
+
+/**
+ * RN-RUT-007: carga sugerida de un ejercicio de la rutina propia, en su unidad. Si las
+ * últimas P-019 sesiones llegaron al tope de su propio rango, sube el incremento de su
+ * unidad (kg, lb o una posición). Un ejercicio sin carga (peso corporal) no sube. La
+ * sugerencia no se guarda en la rutina.
+ */
+export function suggestRoutineLoad(input: {
+  readonly recentSessions: readonly (readonly { readonly reps: number }[])[];
+  readonly repRange: { readonly min: number; readonly max: number };
+  readonly pattern: MovementPattern;
+  readonly current: Load;
+}): { readonly load: Load; readonly increased: boolean } {
+  const { current } = input;
+  if (current.value <= 0 || !reachedTopOfRange(input.recentSessions, input.repRange)) {
+    return { load: current, increased: false };
+  }
+  const value = current.value + routineLoadIncrement(current.unit, input.pattern);
+  return { load: { value, unit: current.unit }, increased: true };
 }
 
 /** RN-RUT-013: `loadKg` solo lleva el valor en kg; ninguna otra unidad se convierte. */

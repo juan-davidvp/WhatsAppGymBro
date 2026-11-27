@@ -1,10 +1,10 @@
 import { ACHIEVEMENTS, renderTemplate } from '@gymbro/content';
-import { detectPersonalRecord, type LoggedEntry } from '@gymbro/domain';
+import { detectPersonalRecord, isCustomExerciseCode, type LoggedEntry } from '@gymbro/domain';
 import { unlockAchievement } from '../days/achievements.js';
 import { grantXp } from '../days/xp.js';
 import type { Reply } from '../onboarding/replies.js';
 import type { UserRecord, WorkoutSessionRecord } from '../ports/repositories.js';
-import { exerciseName, formatLoad, usesEquipment } from './card.js';
+import { exerciseLabel, exerciseName, formatLoad, usesEquipment } from './card.js';
 import type { TrainingDeps } from './deps.js';
 
 /**
@@ -15,6 +15,16 @@ import type { TrainingDeps } from './deps.js';
  */
 
 const FIRST_PR = 'FIRST_PR';
+/** RN-RUT-012: el código de un ejercicio propio sale de su nombre; el evento lleva este. */
+const CUSTOM_EXERCISE_EVENT_CODE = 'CUSTOM';
+
+/** Nombre del ejercicio de la serie: el propio si la tarjeta lo tiene (RN-RUT-005). */
+function recordExerciseName(session: WorkoutSessionRecord, entry: LoggedEntry): string {
+  const exercise = session.progress.exercises[entry.exerciseIndex];
+  return exercise?.exerciseCode === entry.exerciseCode
+    ? exerciseLabel(exercise)
+    : exerciseName(entry.exerciseCode);
+}
 const MANY_PRS = 'PR_10';
 /** Récords que pide PR_10, leídos de su condición en el catálogo de logros ("10 récords personales"). */
 const MANY_PRS_COUNT = Number(
@@ -54,11 +64,16 @@ export async function checkRecord(
   await deps.events.emit(
     'pr_detected',
     { userId: user.id, timezone: user.timezone },
-    { exerciseCode: entry.exerciseCode, kind: record.kind },
+    {
+      exerciseCode: isCustomExerciseCode(entry.exerciseCode)
+        ? CUSTOM_EXERCISE_EVENT_CODE
+        : entry.exerciseCode,
+      kind: record.kind,
+    },
   );
   return {
     text: renderTemplate('PR-01', {
-      ejercicio: exerciseName(entry.exerciseCode),
+      ejercicio: recordExerciseName(session, entry),
       carga: formatLoad(entry.loadKg, usesEquipment(entry.exerciseCode)),
       reps: entry.reps,
     }),

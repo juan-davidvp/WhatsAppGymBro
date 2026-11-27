@@ -8,11 +8,13 @@ import {
   planFromRoutine,
   repRangeFor,
   suggestProgression,
+  suggestRoutineLoad,
   type DayType,
   type GoalType,
   type LoggedSet,
   operationalDate,
   weekStartOf,
+  type LoadUnit,
   type LocalDate,
   type PlanInputs,
   type RoutinePlanInputs,
@@ -105,21 +107,80 @@ async function routineFor(
   return (await deps.routines.activeFor(user.id, weekStart))?.routine ?? null;
 }
 
-/**
- * RN-RUT-013: hasta T-117 las series se registran en kg, así que la última carga solo
- * se sugiere a los ejercicios que la rutina escribe en kg o sin carga.
- */
-function kgOnlyLoads(
-  routine: TrainingRoutine,
-  loads: Readonly<Record<string, number>>,
-): Record<string, number> {
-  const otherUnit = new Set(
-    routine.days
-      .flatMap((d) => d.exercises)
-      .filter((e) => e.load !== null && e.load.unit.kind !== 'kg')
-      .map((e) => e.exerciseCode),
+const KG_UNIT: LoadUnit = { kind: 'kg' };
+
+/** Unidad con que la rutina escribe un ejercicio: la de su primera carga; sin carga, kg. */
+function routineUnitOf(routine: TrainingRoutine, code: string): LoadUnit {
+  return (
+    routine.days.flatMap((d) => d.exercises).find((e) => e.exerciseCode === code && e.load)?.load
+      ?.unit ?? KG_UNIT
   );
-  return Object.fromEntries(Object.entries(loads).filter(([code]) => !otherUnit.has(code)));
+}
+
+/** Series de las últimas P-019 sesiones de un ejercicio, y si alguna tuvo dolor (RN-SEG-006). */
+async function recentSessionsOf(
+  userId: string,
+  code: string,
+  deps: PlanDeps,
+): Promise<{ recent: LoggedSet[][]; painful: boolean }> {
+  const bySession = new Map<string, LoggedSet[]>();
+  for (const set of await deps.setEntries.exerciseHistory(userId, code)) {
+    bySession.set(set.sessionId, [
+      ...(bySession.get(set.sessionId) ?? []),
+      {
+        exerciseCode: code,
+        setIndex: set.setIndex,
+        reps: set.reps,
+        loadKg: set.loadKg,
+        edited: set.edited,
+      },
+    ]);
+  }
+  const recentIds = [...bySession.keys()].slice(-PARAMETERS.training.sessionsAtTopToProgress);
+  const painful = await deps.painFlags.sessionsWithPain(userId, code);
+  return {
+    recent: recentIds.map((id) => bySession.get(id) ?? []),
+    painful: recentIds.some((id) => painful.includes(id)),
+  };
+}
+
+/**
+ * RN-RUT-007: carga sugerida de cada ejercicio de la rutina, con su propio rango y en su
+ * unidad. Hasta T-117 las series se registran en kg (RN-RUT-013): el historial solo se
+ * usa en los ejercicios que la rutina escribe en kg o sin carga; los demás se precargan
+ * como los escribió. RN-SEG-006: con dolor en esas sesiones, no sube.
+ */
+async function routineLoadsFor(
+  user: UserRecord,
+  routine: TrainingRoutine,
+  deps: PlanDeps,
+): Promise<{ loads: Record<string, number>; increased: number }> {
+  const last = await deps.setEntries.lastLoads(user.id);
+  const exercises = routine.days.flatMap((d) => d.exercises);
+  const firsts = exercises.filter(
+    (e, i) => exercises.findIndex((x) => x.exerciseCode === e.exerciseCode) === i,
+  );
+  const loads: Record<string, number> = {};
+  let increased = 0;
+  for (const exercise of firsts) {
+    const lastKg = last[exercise.exerciseCode];
+    if (lastKg === undefined || routineUnitOf(routine, exercise.exerciseCode).kind !== 'kg') {
+      continue;
+    }
+    const { recent, painful } = await recentSessionsOf(user.id, exercise.exerciseCode, deps);
+    const current = { value: lastKg, unit: KG_UNIT };
+    const suggestion = painful
+      ? { load: current, increased: false }
+      : suggestRoutineLoad({
+          recentSessions: recent,
+          repRange: exercise.reps,
+          pattern: exercise.pattern,
+          current,
+        });
+    loads[exercise.exerciseCode] = suggestion.load.value;
+    if (suggestion.increased) increased += 1;
+  }
+  return { loads, increased };
 }
 
 /** Semana que contiene `date` (lunes, P-070). */
@@ -144,24 +205,10 @@ export async function suggestedLoadsFor(
   for (const [code, currentLoadKg] of Object.entries(last)) {
     const exercise = EXERCISES.find((e) => e.code === code);
     if (!exercise) continue;
-    const bySession = new Map<string, LoggedSet[]>();
-    for (const set of await deps.setEntries.exerciseHistory(userId, code)) {
-      bySession.set(set.sessionId, [
-        ...(bySession.get(set.sessionId) ?? []),
-        {
-          exerciseCode: code,
-          setIndex: set.setIndex,
-          reps: set.reps,
-          loadKg: set.loadKg,
-          edited: set.edited,
-        },
-      ]);
-    }
-    const recentIds = [...bySession.keys()].slice(-PARAMETERS.training.sessionsAtTopToProgress);
-    const painful = await deps.painFlags.sessionsWithPain(userId, code);
-    if (recentIds.some((id) => painful.includes(id))) continue;
+    const { recent, painful } = await recentSessionsOf(userId, code, deps);
+    if (painful) continue;
     const suggestion = suggestProgression({
-      recentSessions: recentIds.map((id) => bySession.get(id) ?? []),
+      recentSessions: recent,
       repRange: repRangeFor(goal, exercise.pattern, 'GYM'),
       pattern: exercise.pattern,
       variant: 'GYM',
@@ -181,14 +228,14 @@ async function buildWeek(
   weekStart: LocalDate,
   deps: PlanDeps,
 ): Promise<{ plan: WeeklyPlan; increased: number } | null> {
-  const goal = user.profile.goalType ?? 'consistency';
-  const { loads, increased } = await suggestedLoadsFor(user.id, goal, deps);
   const routine = await routineFor(user, weekStart, deps);
   if (routine) {
     // RN-RUT-003 y RN-RUT-008: la rutina propia no recibe las estrategias de RN-ENT-003.
-    const inputs = routineInputsFor(user, routine, weekStart, kgOnlyLoads(routine, loads));
-    return { plan: planFromRoutine(inputs), increased };
+    const { loads, increased } = await routineLoadsFor(user, routine, deps);
+    return { plan: planFromRoutine(routineInputsFor(user, routine, weekStart, loads)), increased };
   }
+  const goal = user.profile.goalType ?? 'consistency';
+  const { loads, increased } = await suggestedLoadsFor(user.id, goal, deps);
   const previous = await deps.plans.week(user.id, addDays(weekStart, -WEEK_DAYS.length));
   const inputs = planInputsFor(user, weekStart, previous?.nextRotationStart ?? 0, loads);
   if (!inputs) return null;

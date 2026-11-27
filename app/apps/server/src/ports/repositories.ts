@@ -454,6 +454,8 @@ export interface WorkoutSessionRecord {
   readonly date: LocalDate;
   readonly plannedSessionId: string;
   readonly template: SessionTemplate;
+  /** RN-RUT-002: nombre de la sesión de la rutina propia (`null` si no tiene). */
+  readonly name?: string | null;
   readonly variant: SessionVariant;
   readonly status: WorkoutStatus;
   readonly startedAt: Date;

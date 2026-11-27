@@ -1353,6 +1353,12 @@ export const MESSAGE_TEMPLATES = z.array(messageTemplateSchema).parse([
     buttons: [],
   },
   {
+    id: 'RT-08',
+    kind: 'response',
+    text: '{ejercicio} lleva {sesiones} sesiones sin subir. Tu rutina no cambia; si quieres ajustarla, usa /ajustes.',
+    buttons: [],
+  },
+  {
     id: 'RT-10',
     kind: 'onboarding',
     text: '¿En qué unidad está la carga de {ejercicio} ({valor})?',

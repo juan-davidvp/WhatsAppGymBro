@@ -931,3 +931,13 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 - **Contenido:** RT-01 a RT-07, RT-10 y RT-11 en [[plantillas-de-mensajes]] §3.3 (v0.26.0), con los motivos de RT-04 y los botones de RT-05 y RT-10; textos nuevos para revisión del PO. ON-24 nombra la primera sesión con el nombre que le dio el usuario.
 - **Reglas cubiertas:** RN-RUT-001, RN-RUT-004, RN-RUT-005, RN-RUT-009, RN-RUT-012 y RN-RUT-013, más los escenarios de HU-010-1, HU-010-2 (1, 2, 3 y 6) y HU-010-3, en `onboarding/routine-onboarding.test.ts` y `content/src/routine-texts.test.ts`.
 - **Spec:** [[spec-010-rutina-propia]] v0.5.0. `routine_review` se funde con `routine_day`, y los botones del inicio usan la acción `ob` de su paso (`rt` queda para `/ajustes`).
+
+## [2026-11-27] implementar | T-114 sesión de la rutina propia
+- **Nombres:** la tarjeta, Hoy, el plan, HY-04, SC-02, SC-04 y los mensajes del día usan el nombre de la sesión (`sessionName`) y el de cada ejercicio propio (`exerciseLabel`). `workout_sessions` guarda `name` y la tarjeta conserva `customName`; al cambiar un ejercicio por dolor, el reemplazo no hereda el nombre propio.
+- **Carga sugerida (RN-RUT-007):** `suggestRoutineLoad` sube según la progresión doble con el rango del usuario y en su unidad: P-020 o P-021 en kg, P-113 en lb y P-114 (una posición) en una unidad libre. Hasta T-117 el servidor la aplica solo a los ejercicios en kg, porque las series se registran en kg.
+- **Estancamiento (RN-RUT-008):** con una sesión `CUSTOM`, RT-08 reemplaza a ES-01, sin botones. Se guarda como estrategia `notice` para avisar una sola vez por ejercicio, y no cambia la rutina.
+- **Mover la sesión (RN-RUT-010):** con rutina propia ya no hace falta un nivel; no aplica el límite de días seguidos de los novatos.
+- **Privacidad:** `pr_detected` envía `CUSTOM` en lugar del código de un ejercicio propio, que sale de su nombre (SPEC-010 §8.5).
+- **Pruebas:** `domain/src/routine/routine-progression.test.ts` y `server/src/sessions/routine-session.test.ts` cubren HU-010-4 (1 y 2), HU-010-5 (1, 2 y 4), SC-010-4 (1 toque por serie), RN-RUT-007, RN-RUT-008 y RN-RUT-010.
+- **Bóveda:** RT-08 en [[plantillas-de-mensajes]] §3.3 (v0.27.0); P-113 y P-114 en [[parametros]]; [[modelo-de-datos]] v0.12.0; [[spec-010-rutina-propia]] v0.6.0.
+- **Pendiente para T-117:** la bitácora y la pantalla de progreso aún muestran el código de un ejercicio propio en vez de su nombre, y las cargas en lb o unidades libres se muestran como peso corporal en la tarjeta.

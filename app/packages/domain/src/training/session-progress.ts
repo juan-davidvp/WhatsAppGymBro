@@ -1,4 +1,5 @@
 import { PARAMETERS } from '../config/parameters.js';
+import type { PlannedExercise } from '../plan/plan.js';
 import { BODY_REGION_BY_PATTERN, type MovementPattern } from './training.js';
 
 /**
@@ -9,10 +10,24 @@ import { BODY_REGION_BY_PATTERN, type MovementPattern } from './training.js';
 
 export interface SessionExercise {
   readonly exerciseCode: string;
+  /** RN-RUT-005: nombre del ejercicio propio (rutina propia). */
+  readonly customName?: string;
   readonly pattern: MovementPattern;
   readonly sets: number;
   readonly targetReps: number;
   readonly loadKg: number;
+}
+
+/** Ejercicios de la tarjeta desde una versión del plan, con el nombre propio si lo tienen. */
+export function sessionExercisesFrom(exercises: readonly PlannedExercise[]): SessionExercise[] {
+  return exercises.map((e) => ({
+    exerciseCode: e.exerciseCode,
+    ...(e.customName === undefined ? {} : { customName: e.customName }),
+    pattern: e.pattern,
+    sets: e.sets,
+    targetReps: e.targetReps,
+    loadKg: e.loadKg,
+  }));
 }
 
 export interface LoggedEntry {
@@ -162,8 +177,11 @@ export function replaceCurrentExercise(
   const { cursor } = progress;
   const current = cursor ? progress.exercises[cursor.exercise] : undefined;
   if (!cursor || !current) return progress;
+  // El reemplazo es del catálogo: no hereda el nombre propio del ejercicio anterior.
   const exercises = progress.exercises.map((e, i) =>
-    i === cursor.exercise ? { ...e, exerciseCode, loadKg } : e,
+    i === cursor.exercise
+      ? { exerciseCode, pattern: e.pattern, sets: e.sets, targetReps: e.targetReps, loadKg }
+      : e,
   );
   return { ...progress, exercises, pending: { reps: current.targetReps, loadKg } };
 }
