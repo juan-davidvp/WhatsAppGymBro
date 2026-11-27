@@ -3,6 +3,7 @@ import type { DayType } from '../day/day.js';
 import type { SessionVariant } from '../gamification/xp.js';
 import type { GoalType } from '../goals/goals.js';
 import { planReadyAt, usualStartTime, weeklySummaryAt } from '../messaging/engine.js';
+import type { Load } from '../routine/routine.js';
 import type { MovementPattern } from '../training/training.js';
 import { addDays, weekdayOf, type LocalDate, type LocalTime, type Weekday } from '../time/zoned.js';
 
@@ -40,11 +41,17 @@ export interface ExpressException {
   readonly compensatedBy: MovementPattern | null;
 }
 
-export type SessionTemplate =
+/** Sesiones del plan generado (catálogo de ejercicios §5). */
+export type GeneratedSessionTemplate =
   'FULL_A' | 'FULL_B' | 'FULL_C' | 'UPPER' | 'LOWER' | 'PUSH' | 'PULL' | 'LEGS';
 
+/** `CUSTOM`: sesión de la rutina propia (SPEC-010 §8.2), con los ejercicios del usuario. */
+export type SessionTemplate = GeneratedSessionTemplate | 'CUSTOM';
+
 /** Composición de cada sesión (catálogo de ejercicios §5; una prueba la compara con la bóveda). */
-export const SESSION_PATTERNS: Readonly<Record<SessionTemplate, readonly MovementPattern[]>> = {
+export const SESSION_PATTERNS: Readonly<
+  Record<GeneratedSessionTemplate, readonly MovementPattern[]>
+> = {
   FULL_A: ['SQUAT', 'PUSH_H', 'PULL_V', 'CORE'],
   FULL_B: ['HINGE', 'PUSH_V', 'PULL_H', 'SINGLE_LEG'],
   FULL_C: ['SQUAT', 'PUSH_H', 'PULL_H', 'ARMS'],
@@ -93,7 +100,12 @@ export interface PlannedExercise {
   readonly reps: { readonly min: number; readonly max: number };
   /** Repeticiones precargadas (RN-ENT-001): el inicio del rango, para la progresión doble. */
   readonly targetReps: number;
+  /** En kg. Con rutina propia, 0 si `load` no está en kg (SPEC-010 §8.2, hasta T-117). */
   readonly loadKg: number;
+  /** RN-RUT-013: carga con su unidad (solo rutina propia); sin ella, `loadKg` en kg. */
+  readonly load?: Load;
+  /** RN-RUT-005: nombre del ejercicio propio, como lo escribió el usuario. */
+  readonly customName?: string;
   readonly restSeconds: number;
 }
 
@@ -106,6 +118,8 @@ export interface SessionVersionPlan {
 
 export interface PlannedSession {
   readonly template: SessionTemplate;
+  /** RN-RUT-002: nombre que el usuario dio a su sesión (`null` sin nombre; no va en las generadas). */
+  readonly name?: string | null;
   /** RN-PLAN-003: tres versiones equivalentes; cualquiera cuenta para el día. */
   readonly versions: Readonly<Record<SessionVariant, SessionVersionPlan>>;
 }
@@ -206,7 +220,7 @@ export function chooseTrainingDays(
 }
 
 /** RN-PLAN-004: ciclo de sesiones de la división de P-014 para ese número de días. */
-export function sessionCycleFor(days: number): SessionTemplate[] {
+export function sessionCycleFor(days: number): GeneratedSessionTemplate[] {
   const entry = PARAMETERS.plan.splitByDays.splits.find((s) => s.days === days);
   if (!entry) throw new Error(`RN-PLAN-004: no hay división para ${days} días`);
   switch (entry.split) {
@@ -308,35 +322,79 @@ function hasEquipment(exercise: CatalogExercise, homeEquipment: readonly string[
   return homeEquipment.some((item) => equipmentMatches(exercise.equipment, item));
 }
 
+/** Lo que usa la elección de ejercicios de casa y exprés del catálogo (RN-PLAN-010). */
+export interface CatalogChoice {
+  readonly level: ExperienceLevel;
+  readonly catalog: readonly CatalogExercise[];
+  readonly homeEquipment: readonly string[];
+  readonly expressExceptions: readonly ExpressException[];
+}
+
 /**
  * RN-PLAN-003 y RN-PLAN-010: versión B con el equipamiento de casa del usuario.
  * Prefiere un ejercicio con su equipo, luego peso corporal; si el patrón no tiene
  * ninguno posible, usa la compensación exprés del catálogo (p. ej. PULL_V → PULL_H);
  * solo como último recurso, el primero de casa del patrón.
  */
-function pickHome(pattern: MovementPattern, inputs: PlanInputs): CatalogExercise | undefined {
+export function homeExerciseFor(
+  pattern: MovementPattern,
+  choice: CatalogChoice,
+): CatalogExercise | undefined {
   const homeOf = (p: MovementPattern) =>
-    inputs.catalog.filter(
-      (e) => e.pattern === p && e.variants.includes('HOME') && levelAllows(inputs.level, e),
+    choice.catalog.filter(
+      (e) => e.pattern === p && e.variants.includes('HOME') && levelAllows(choice.level, e),
     );
   const usable = (p: MovementPattern) => {
-    const options = homeOf(p).filter((e) => hasEquipment(e, inputs.homeEquipment));
+    const options = homeOf(p).filter((e) => hasEquipment(e, choice.homeEquipment));
     return options.find((e) => e.equipment !== 'Ninguno') ?? options[0];
   };
-  const compensation = inputs.expressExceptions.find((x) => x.pattern === pattern)?.compensatedBy;
+  const compensation = choice.expressExceptions.find((x) => x.pattern === pattern)?.compensatedBy;
   return usable(pattern) ?? (compensation ? usable(compensation) : undefined) ?? homeOf(pattern)[0];
 }
 
 /** RN-PLAN-010: versión C del patrón o su compensación del catálogo; null si se omite. */
-function pickExpress(pattern: MovementPattern, inputs: PlanInputs): CatalogExercise | null {
+function pickExpress(pattern: MovementPattern, choice: CatalogChoice): CatalogExercise | null {
   const express = (p: MovementPattern) =>
-    inputs.catalog.find(
-      (e) => e.pattern === p && e.variants.includes('EXPRESS') && levelAllows(inputs.level, e),
+    choice.catalog.find(
+      (e) => e.pattern === p && e.variants.includes('EXPRESS') && levelAllows(choice.level, e),
     );
   const own = express(pattern);
   if (own) return own;
-  const exception = inputs.expressExceptions.find((x) => x.pattern === pattern);
+  const exception = choice.expressExceptions.find((x) => x.pattern === pattern);
   return exception?.compensatedBy ? (express(exception.compensatedBy) ?? null) : null;
+}
+
+/**
+ * RN-PLAN-003, RN-PLAN-010 (P-079): versión C, un circuito con un ejercicio exprés por
+ * patrón, sin repetir, con tantas rondas como quepan en `maxMinutes`.
+ */
+export function expressVersionFor(
+  patterns: readonly MovementPattern[],
+  choice: CatalogChoice,
+  maxMinutes: number,
+): SessionVersionPlan {
+  const circuit = PARAMETERS.plan.expressCircuit;
+  const picked = patterns
+    .map((pattern) => pickExpress(pattern, choice))
+    .filter((e): e is CatalogExercise => e !== null)
+    .filter((e, i, all) => all.findIndex((x) => x.code === e.code) === i);
+  let rounds: number = circuit.rounds;
+  while (rounds > 1 && estimateExpressMinutes(picked.length, rounds) > maxMinutes) rounds -= 1;
+  const reps = PARAMETERS.plan.repRangesByGoal.home.reps;
+  const exercises = picked.map((e) => ({
+    exerciseCode: e.code,
+    pattern: e.pattern,
+    sets: rounds,
+    reps,
+    targetReps: reps.min,
+    loadKg: 0,
+    restSeconds: circuit.restSeconds,
+  }));
+  return {
+    variant: 'EXPRESS',
+    exercises,
+    estimatedMinutes: estimateExpressMinutes(exercises.length, rounds),
+  };
 }
 
 /** RN-PLAN-005 (P-015): series semanales objetivo por grupo (patrón). */
@@ -348,7 +406,7 @@ function weeklySetsTarget(inputs: PlanInputs): number {
 }
 
 function buildSession(
-  template: SessionTemplate,
+  template: GeneratedSessionTemplate,
   occurrences: ReadonlyMap<MovementPattern, number>,
   inputs: PlanInputs,
 ): PlannedSession {
@@ -357,7 +415,8 @@ function buildSession(
 
   const strengthVersion = (variant: 'GYM' | 'HOME'): SessionVersionPlan => {
     const exercises = patterns.flatMap((pattern): PlannedExercise[] => {
-      const exercise = variant === 'GYM' ? pickGym(pattern, inputs) : pickHome(pattern, inputs);
+      const exercise =
+        variant === 'GYM' ? pickGym(pattern, inputs) : homeExerciseFor(pattern, inputs);
       if (!exercise) return [];
       const reps = repRangeFor(inputs.goal, pattern, variant);
       return [
@@ -379,39 +438,17 @@ function buildSession(
     return { variant, exercises: fitted, estimatedMinutes: estimateStrengthMinutes(fitted) };
   };
 
-  const expressVersion = (): SessionVersionPlan => {
-    const circuit = PARAMETERS.plan.expressCircuit;
-    const picked = patterns
-      .map((pattern) => pickExpress(pattern, inputs))
-      .filter((e): e is CatalogExercise => e !== null)
-      .filter((e, i, all) => all.findIndex((x) => x.code === e.code) === i);
-    let rounds: number = circuit.rounds;
-    // RN-PLAN-003: la versión C dura como máximo P-013 minutos (y nunca más que la sesión).
-    const limit = Math.min(inputs.sessionMinutes, PARAMETERS.plan.expressMinutes);
-    while (rounds > 1 && estimateExpressMinutes(picked.length, rounds) > limit) rounds -= 1;
-    const reps = PARAMETERS.plan.repRangesByGoal.home.reps;
-    const exercises = picked.map((e) => ({
-      exerciseCode: e.code,
-      pattern: e.pattern,
-      sets: rounds,
-      reps,
-      targetReps: reps.min,
-      loadKg: 0,
-      restSeconds: circuit.restSeconds,
-    }));
-    return {
-      variant: 'EXPRESS',
-      exercises,
-      estimatedMinutes: estimateExpressMinutes(exercises.length, rounds),
-    };
-  };
-
   return {
     template,
     versions: {
       GYM: strengthVersion('GYM'),
       HOME: strengthVersion('HOME'),
-      EXPRESS: expressVersion(),
+      // RN-PLAN-003: la versión C dura como máximo P-013 minutos (y nunca más que la sesión).
+      EXPRESS: expressVersionFor(
+        patterns,
+        inputs,
+        Math.min(inputs.sessionMinutes, PARAMETERS.plan.expressMinutes),
+      ),
     },
   };
 }

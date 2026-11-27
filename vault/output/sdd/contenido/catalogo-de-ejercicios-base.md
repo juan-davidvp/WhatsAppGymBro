@@ -3,7 +3,7 @@ titulo: Catálogo base de ejercicios y equivalencias gym / casa / exprés
 tipo: sdd-contenido
 hito: H3
 estado: borrador
-version: 0.4.0
+version: 0.4.1
 creado: 2026-10-18
 actualizado: 2026-11-27
 deriva_de: [constancia-en-cualquier-lugar, fundamentos-de-entrenamiento]
@@ -86,6 +86,8 @@ Derivada de los nombres de las divisiones de P-014 (torso, pierna, empuje, tiró
 | Empuje | `PUSH` | `PUSH_H` · `PUSH_V` · `ARMS` |
 | Tirón | `PULL` | `PULL_H` · `PULL_V` · `ARMS` |
 | Pierna (PPL) | `LEGS` | `SQUAT` · `HINGE` · `SINGLE_LEG` · `CORE` |
+
+La sesión de la rutina propia (`CUSTOM`, [[spec-010-rutina-propia]]) no sale de esta tabla: lleva el nombre que escribe el usuario y sus ejercicios. Si no escribe un nombre, se muestra como «tu rutina».
 
 ## 6. Equipamiento de casa que se pregunta en el onboarding
 

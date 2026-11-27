@@ -32,8 +32,12 @@ describe('T-032 · catálogos del onboarding replican la bóveda', () => {
 
   it('nombres de sesión = catálogo §5, y uno por cada sesión del dominio', () => {
     const rows = readTable(exercisesMd, /^## 5\./);
-    expect(Object.entries(SESSION_NAMES)).toEqual(rows.map((r) => [r['Código'], r['Sesión']]));
-    expect(Object.keys(SESSION_NAMES).sort()).toEqual(Object.keys(SESSION_PATTERNS).sort());
+    const { CUSTOM, ...generated } = SESSION_NAMES;
+    expect(Object.entries(generated)).toEqual(rows.map((r) => [r['Código'], r['Sesión']]));
+    expect(Object.keys(generated).sort()).toEqual(Object.keys(SESSION_PATTERNS).sort());
+    // SPEC-010: la sesión de la rutina propia sin nombre, en la nota debajo de la tabla.
+    expect(exercisesMd).toContain('(`CUSTOM`, [[spec-010-rutina-propia]])');
+    expect(exercisesMd).toContain(`se muestra como «${CUSTOM}»`);
   });
 
   it('botones de días = nota de ON-10', () => {

@@ -25,6 +25,8 @@ export const SESSION_NAMES = {
   PUSH: 'Empuje',
   PULL: 'Tirón',
   LEGS: 'Pierna (PPL)',
+  /** Sesión de la rutina propia sin nombre (catálogo §5, SPEC-010). */
+  CUSTOM: 'tu rutina',
 } as const;
 
 /** Botones de días de ON-10, de lunes a domingo. */

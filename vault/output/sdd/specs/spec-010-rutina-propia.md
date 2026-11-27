@@ -4,7 +4,7 @@ tipo: sdd-spec
 id: SPEC-010
 hito: H3
 estado: borrador
-version: 0.3.1
+version: 0.4.0
 fase: 0
 prioridad: P1
 depende_de: [SPEC-001, SPEC-002, SPEC-003]
@@ -278,11 +278,13 @@ formatRoutineLine(exercise, name): string                                // form
 planFromRoutine(input: {
   routine: TrainingRoutine;
   weekStart: LocalDate;
-  suggestedLoads: Readonly<Record<string, number>>;
+  goal: GoalType;                                    // solo para el descanso por defecto (P-078)
+  suggestedLoads: Readonly<Record<string, number>>;  // en la unidad de cada ejercicio
   catalog: readonly CatalogExercise[];
   expressExceptions: readonly ExpressException[];
   homeEquipment: readonly string[];
 }): WeeklyPlan
+plannedLoad(exercise: PlannedExercise): Load        // `load`, o `loadKg` en kg si no lo trae
 ```
 
 ### 8.2 Plan semanal resultante
@@ -291,13 +293,18 @@ planFromRoutine(input: {
 |---|---|
 | `days[].type` | `TRAINING` en los días de la rutina; `REST` en los demás |
 | `session.template` | `CUSTOM` (valor nuevo de `SessionTemplate`) |
-| `session.name` (campo nuevo) | El nombre que escribió, o el del día |
+| `session.name` (campo nuevo) | El nombre que escribió, o `null`. Sin nombre, las pantallas usan el de la sesión `CUSTOM` del [[catalogo-de-ejercicios-base]] §5 |
 | `versions.GYM` | Sus ejercicios, en su orden, con sus series y repeticiones |
-| `versions.HOME` · `versions.EXPRESS` | Del catálogo, por patrón y equipamiento, como RN-PLAN-010 |
+| `versions.HOME` | Del catálogo, por patrón y equipamiento, como RN-PLAN-010: un ejercicio de casa por cada ejercicio de la rutina, sin repetir, con las series del primero que lo pide. Sin filtro de nivel, porque la rutina propia no pregunta nivel `[supuesto]` |
+| `versions.EXPRESS` | Circuito de P-079 con los patrones de la rutina, en su orden, y las excepciones exprés de RN-PLAN-010; dura como máximo P-013 |
 | `PlannedExercise.targetReps` | El mínimo de su rango |
-| `PlannedExercise.load` (reemplaza a `loadKg`) | La sugerencia de RN-RUT-007, con su unidad. El plan generado usa siempre kg |
-| `PlannedExercise.restSeconds` | El que escribió, o P-078 |
+| `PlannedExercise.load` (campo nuevo) | La sugerencia de RN-RUT-007 o la carga que escribió, con su unidad; sin carga, 0 kg (peso corporal). El plan generado no lo lleva: su carga es `loadKg`, en kg |
+| `PlannedExercise.loadKg` | Hasta T-117, el valor de `load` si la unidad es kg, y 0 si no, para que ninguna pantalla muestre libras o barras como kg. T-117 lo reemplaza por `load` |
+| `PlannedExercise.customName` (campo nuevo) | El nombre del ejercicio propio; los del catálogo no lo llevan |
+| `PlannedExercise.restSeconds` | El que escribió, o P-078 según su objetivo y el patrón, como el plan generado |
 | `nextRotationStart` · `intensity` | `0` · `normal` (RN-RUT-009) |
+
+`planFromRoutine` falla si la semana no empieza en lunes (P-070) o si `validateRoutine` encuentra un problema. Una sesión movida con HU-002-3 conserva su nombre y sus ejercicios.
 
 ### 8.3 Datos
 
@@ -364,6 +371,8 @@ Ningún evento lleva nombres de ejercicios ni texto de la rutina.
 - **Usuario actual con plan generado:** sigue igual hasta que elija [Usar mi rutina].
 - **Cambio de máquina o de unidad:** si un ejercicio pasa de barras a kg, la comparación de récords y de progresión empieza de nuevo en la unidad nueva; la historia anterior se conserva.
 - **Peso corporal:** un ejercicio sin carga no tiene unidad y se compara por repeticiones, como hoy.
+- **Día sin versión exprés:** si todos los patrones del día son de los que el catálogo omite en exprés (por ejemplo, un día solo de brazos), la versión C queda vacía y el bot no ofrece [Exprés] ese día (T-114) `[supuesto]`.
+- **El mismo ejercicio en dos unidades:** la carga sugerida (RN-RUT-007) solo se aplica en la unidad con que se escribió ese ejercicio la primera vez; en la otra, se precarga lo escrito hasta T-117.
 
 ## 11. Riesgos
 

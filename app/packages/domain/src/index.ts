@@ -37,6 +37,7 @@ export * from './nutrition/nutrition.js';
 export * from './messaging/engine.js';
 export * from './messaging/lab-metrics.js';
 export * from './routine/routine.js';
+export * from './routine/routine-plan.js';
 export * from './safety/safety.js';
 export * from './plan/plan.js';
 export * from './onboarding/onboarding.js';
