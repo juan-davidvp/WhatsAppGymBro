@@ -904,3 +904,9 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 
 ## [2026-11-27] decision | SPEC-010 v0.3.0: carga sin unidad
 - **PO:** si una carga se escribe sin unidad, el bot pregunta la unidad con botones ([kg] [lb] [Barras] [Placas] [Otra]) en lugar de asumir kg. RN-RUT-013 deja de ser supuesto en ese punto; textos RT-10 y RT-11 propuestos en [[spec-010-rutina-propia]] §8.4.
+
+## [2026-11-27] implementar | T-110 analizador de la rutina propia
+- **Dominio** (`packages/domain/src/routine/routine.ts`, sin E/S ni IA): `parseRoutineDay` con errores por línea, unidades de carga, ejercicios propios con código estable, borrador que espera patrón o unidad, `validateRoutine` y `formatRoutineLine`.
+- **Reglas cubiertas:** RN-RUT-004, RN-RUT-005, RN-RUT-010 y RN-RUT-013, más los seis escenarios de HU-010-2. SC-010-2 se prueba con fast-check: una línea canónica se lee de vuelta igual.
+- **Bóveda:** P-103 a P-112 `[supuesto]` en [[parametros]]; alias de nombres en [[catalogo-de-ejercicios-base]] §7 (v0.4.0), solo sinónimos del mismo ejercicio. Contenido: `EXERCISE_ALIASES` y `ROUTINE_CATALOG`, con prueba de sincronización y de que ningún alias choca.
+- **Ajuste de la spec (v0.3.1):** el analizador devuelve un borrador que se completa con `withPattern` y `withUnit`; se suman los códigos `extra_text` y `message_too_long`. El detector de alertas (RN-SEG-007) corre antes, en el adaptador (T-113).

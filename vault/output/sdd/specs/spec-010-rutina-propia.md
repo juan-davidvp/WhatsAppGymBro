@@ -4,7 +4,7 @@ tipo: sdd-spec
 id: SPEC-010
 hito: H3
 estado: borrador
-version: 0.3.0
+version: 0.3.1
 fase: 0
 prioridad: P1
 depende_de: [SPEC-001, SPEC-002, SPEC-003]
@@ -179,22 +179,22 @@ La etiqueta de una unidad libre se guarda en minúsculas, tal como la escribió,
 
 ### 7.4 Límites (parámetros nuevos)
 
-Se registran en [[parametros]] con la tarea T-110. Los valores son una propuesta `[supuesto]` para revisión del PO.
+P-103 a P-112 están en [[parametros]] desde T-110; los incrementos y el paso en libras se registran con T-114 y T-117. Los valores son una propuesta `[supuesto]` para revisión del PO.
 
-| Nombre propuesto | Valor | Para qué |
+| Parámetro | Valor | Para qué |
 |---|---|---|
-| `routine.exercisesPerSession` | 1–12 | Ejercicios por día |
-| `routine.setsRange` | 1–10 | Series por ejercicio |
-| `routine.repsRange` | 1–50 | Repeticiones, con mínimo ≤ máximo |
-| `routine.loadRange` | 0–500 en kg; 0–1100 en lb; 0–100 en unidad libre | Carga indicada |
-| `routine.customUnitMaxChars` | 12, solo letras | Etiqueta de una unidad libre |
+| P-103 · `routine.exercisesPerSession` | 1–12 | Ejercicios por día |
+| P-104 · `routine.setsRange` | 1–10 | Series por ejercicio |
+| P-105 · `routine.repsRange` | 1–50 | Repeticiones, con mínimo ≤ máximo |
+| P-106 · `routine.maxLoad` | 0–500 en kg; 0–1100 en lb; 0–100 en unidad libre | Carga indicada |
+| P-110 · `routine.customUnitMaxChars` | 12, solo letras | Etiqueta de una unidad libre |
 | `training.lbIncrements` | 5 lb tren superior · 10 lb tren inferior `[V]` | Incremento de RN-RUT-007 en libras |
 | `training.lbStep` | 5 lb | Paso de [−lb] [+lb] en la tarjeta |
-| `routine.restSecondsRange` | 15–600 | Descanso indicado |
-| `routine.sessionNameMaxChars` | 24 | Nombre de la sesión |
-| `routine.exerciseNameChars` | 2–40 | Nombre de un ejercicio |
-| `routine.customExercisesMax` | 60 | Ejercicios propios por usuario |
-| `routine.messageMaxChars` | 1500 | Largo del mensaje de un día |
+| P-107 · `routine.restSecondsRange` | 15–600 | Descanso indicado |
+| P-108 · `routine.sessionNameMaxChars` | 24 | Nombre de la sesión |
+| P-109 · `routine.exerciseNameChars` | 2–40 | Nombre de un ejercicio |
+| P-111 · `routine.customExercisesMax` | 60 | Ejercicios propios por usuario |
+| P-112 · `routine.messageMaxChars` | 1500 | Largo del mensaje de un día |
 
 ### 7.5 Errores de una línea
 
@@ -203,6 +203,8 @@ El bot responde RT-04 con el número de cada línea que falló y su motivo. Nada
 | Código | Motivo |
 |---|---|
 | `missing_scheme` | No hay series × repeticiones |
+| `extra_text` | Texto que no es carga ni descanso después del esquema ("al fallo") |
+| `message_too_long` | El mensaje del día pasa de P-112 (línea 0) |
 | `sets_out_of_range` · `reps_out_of_range` | Fuera de los límites de §7.4, o mínimo mayor que máximo |
 | `load_invalid` · `rest_invalid` | Carga o descanso mal escritos o fuera de límites |
 | `unit_invalid` | Unidad con números o más larga que `routine.customUnitMaxChars` |
@@ -259,12 +261,20 @@ interface TrainingRoutine {
   readonly days: readonly RoutineDay[];  // entre P-074 días, sin repetir día
 }
 
+// Borrador: un ejercicio propio aún sin patrón, o una carga aún sin unidad.
+interface RoutineExerciseDraft { /* como RoutineExercise, con pattern y load.unit que pueden ser null */ }
+
 type RoutineDayParse =
-  | { ok: true; day: RoutineDay; unknownExercises: readonly string[] }
+  | { ok: true; draft: RoutineDayDraft }
   | { ok: false; errors: readonly { line: number; code: RoutineLineError }[] };
 
-parseRoutineDay(text: string, weekday: Weekday, catalog: readonly CatalogEntry[]): RoutineDayParse
+parseRoutineDay(text: string, weekday: Weekday, catalog: readonly RoutineCatalogEntry[]): RoutineDayParse
+parseLoadUnit(text: string): { unit: LoadUnit; scale: number } | null   // gramos: scale 0,001
+pendingPatterns(draft) · pendingUnits(draft): number[]                   // lo que preguntan RT-05 y RT-10
+withPattern(draft, index, pattern) · withUnit(draft, index, unit, scale): RoutineDayDraft | null
+resolveRoutineDay(draft): RoutineDay | null                              // null si falta algo
 validateRoutine(routine: TrainingRoutine): readonly RoutineIssue[]
+formatRoutineLine(exercise, name): string                                // forma canónica (SC-010-2)
 planFromRoutine(input: {
   routine: TrainingRoutine;
   weekStart: LocalDate;

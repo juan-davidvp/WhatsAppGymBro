@@ -65,6 +65,21 @@ relacionados: [reglas-de-negocio, plan-tecnico, estrategia-de-pruebas]
 | P-090 | `training.undoWindowSeconds` | 10 s | — | FR-003-04 ([[spec-003-registro-de-entrenamiento]]: [↩️ Deshacer] de la última serie) | No | — |
 | P-091 | `training.deloadSetReduction` | 1 serie | — | RN-ENT-003 ([Semana suave]: series que se quitan a ese ejercicio la semana siguiente) | No | [V] |
 
+## Rutina propia (SPEC-010)
+
+| ID | Código | Valor | Rango | Reglas | Duro | Validación |
+|---|---|---|---|---|---|---|
+| P-103 | `routine.exercisesPerSession` | 1–12 ejercicios por día | — | RN-RUT-004 | No | `[supuesto]` |
+| P-104 | `routine.setsRange` | 1–10 series | — | RN-RUT-004 | No | `[supuesto]` |
+| P-105 | `routine.repsRange` | 1–50 repeticiones | — | RN-RUT-004 | No | `[supuesto]` |
+| P-106 | `routine.maxLoad` | Hasta 500 kg · 1100 lb · 100 en una unidad libre | — | RN-RUT-013 | No | `[supuesto]` |
+| P-107 | `routine.restSecondsRange` | 15–600 s | — | RN-RUT-004 | No | `[supuesto]` |
+| P-108 | `routine.sessionNameMaxChars` | 24 caracteres | — | RN-RUT-002 | No | `[supuesto]` |
+| P-109 | `routine.exerciseNameChars` | 2–40 caracteres | — | RN-RUT-005 | No | `[supuesto]` |
+| P-110 | `routine.customUnitMaxChars` | 12 letras | — | RN-RUT-013 | No | `[supuesto]` |
+| P-111 | `routine.customExercisesMax` | 60 ejercicios propios por usuario | — | RN-RUT-005 | No | `[supuesto]` |
+| P-112 | `routine.messageMaxChars` | 1500 caracteres por día | — | RN-RUT-004 | No | `[supuesto]` |
+
 ## Nutrición
 
 | ID | Código | Valor | Rango | Reglas | Duro | Validación |

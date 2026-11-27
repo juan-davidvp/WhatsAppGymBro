@@ -132,7 +132,7 @@ relacionados: [plan-tecnico, modelo-de-datos, plan-de-medicion, reglas-de-negoci
 
 | ID | Tarea | Referencias | Depende | Terminado cuando… |
 |---|---|---|---|---|
-| T-110 | Analizador y validación de la rutina, unidades de carga y alias del catálogo (dominio, sin E/S) | HU-010-2, RN-RUT-004, RN-RUT-005, RN-RUT-010, RN-RUT-013 | — | Pruebas de las RN en verde; SC-010-2 con fast-check |
+| T-110 ✅ | Analizador y validación de la rutina, unidades de carga y alias del catálogo (dominio, sin E/S) | HU-010-2, RN-RUT-004, RN-RUT-005, RN-RUT-010, RN-RUT-013 | — | Pruebas de las RN en verde; SC-010-2 con fast-check |
 | T-111 | `planFromRoutine` con versiones B y C del catálogo (dominio) | HU-010-4, RN-RUT-002, RN-RUT-003, RN-RUT-006 | T-110 | SC-010-3 con fast-check |
 | T-112 | Colección `training_routines`, fuente del plan y `ensureWeek` con las dos fuentes | RN-RUT-001, RN-RUT-012 | T-111 | Exportar y borrar incluyen la colección; [[modelo-de-datos]] actualizado |
 | T-113 | Onboarding con rutina propia y textos RT-01 a RT-07 | HU-010-1, HU-010-2, HU-010-3, RN-RUT-001, RN-RUT-009 | T-112 | Escenarios pasan; plantillas en la bóveda |
