@@ -4,7 +4,7 @@ tipo: sdd-spec
 id: SPEC-010
 hito: H3
 estado: borrador
-version: 0.2.0
+version: 0.3.0
 fase: 0
 prioridad: P1
 depende_de: [SPEC-001, SPEC-002, SPEC-003]
@@ -31,7 +31,7 @@ El plan generado de [[spec-002-plan-y-sesion-del-dia]] se conserva para quien no
 | Entrada | Texto con formato fijo, un mensaje por día, leído por un analizador determinista (sin IA) y confirmado con botones. Exige la enmienda 1.1.0 de la [[constitucion]] (principio IV). |
 | Progresión | El bot sugiere la carga y avisa del estancamiento, pero **nunca cambia** ejercicios, series ni repeticiones de la rutina. |
 | Seguridad | Con tamizaje previo a la actividad positivo, la rutina propia se puede usar, con un aviso de cuidado fijo. No se aplica la intensidad baja de RN-SEG-002. |
-| Unidades de carga | Además de kilogramos, la carga acepta gramos, libras y **unidades libres de la máquina**, como las barras o placas numeradas de una columna de peso. Una unidad libre no tiene masa conocida, pero sirve para comparar: 11 barras es más que 10 (RN-RUT-013). |
+| Unidades de carga | Además de kilogramos, la carga acepta gramos, libras y **unidades libres de la máquina**, como las barras o placas numeradas de una columna de peso. Una unidad libre no tiene masa conocida, pero sirve para comparar: 11 barras es más que 10. Si escribe una carga sin unidad, el bot se la pregunta con botones (RN-RUT-013). |
 
 ## 3. Auditoría del alcance
 
@@ -83,6 +83,7 @@ El plan generado es la entrada de casi todo el bot. La estrategia es que la ruti
 3. **Dado** un ejercicio que no está en el catálogo, **cuando** lo escribe, **entonces** el bot pregunta con botones qué trabaja y lo guarda como ejercicio propio.
 4. **Dado** una máquina con barras numeradas y sin peso marcado, **cuando** escribe "Aperturas en máquina 3x12 @10 barras", **entonces** el bot guarda la carga como 10 barras, la muestra así en la tarjeta y nunca la convierte a kg.
 5. **Dado** "Press banca 4x8 @135 lb", **cuando** lo envía, **entonces** la carga queda en libras y se muestra en libras.
+6. **Dado** "Press banca 4x8 @60", sin unidad, **cuando** lo envía, **entonces** el bot le pregunta la unidad con botones y no guarda el día hasta que responda.
 
 ### HU-010-3 · Revisar y confirmar mi rutina (P1)
 1. **Dado** un día interpretado, **cuando** el bot lo muestra, **entonces** puede tocar [Confirmar] o [Reescribir].
@@ -168,7 +169,8 @@ Extensión de tríceps en polea 3x12-15 @7 placas desc 60s
 
 | Lo que escribe | Unidad guardada | Cómo se trata |
 |---|---|---|
-| Nada, `kg`, `kgs`, `kilo`, `kilos` | `kg` | Masa. Sin unidad se asume kg `[supuesto]` y RT-03 lo muestra para que lo confirme |
+| `kg`, `kgs`, `kilo`, `kilos` | `kg` | Masa |
+| Un número sin unidad (`@60`) | La que elija | El bot pregunta con RT-10 antes de mostrar RT-03. [Otra] pide la etiqueta con RT-11 |
 | `g`, `gr`, `gramos` | `kg` | Se divide entre 1000 al guardar |
 | `lb`, `lbs`, `libra`, `libras` | `lb` | Masa en libras. Se guarda y se muestra en libras, sin convertir |
 | Cualquier otra palabra: `barras`, `placas`, `nivel`, `pines` | `custom` con su etiqueta | Escala ordinal de la máquina, sin masa conocida. Sirve para comparar, no para sumar kilos |
@@ -217,6 +219,7 @@ Acción nueva `rt` en los datos de botón (`v1:rt:<valor>`), dentro del límite 
 | `own` · `gen` | Elegir la fuente del plan (RT-01) |
 | `ok_<día>` · `redo_<día>` | Confirmar o reescribir un día (RT-03) |
 | `p_<índice>_<patrón>` | Patrón de un ejercicio propio (RT-05) |
+| `u_<índice>_<unidad>` | Unidad de una carga escrita sin unidad: `kg`, `lb`, `barras`, `placas` u `otra` (RT-10) |
 | `edit` · `days` · `src` | Menú de [Rutina] en `/ajustes` (RT-09) |
 
 ## 8. Salidas
@@ -311,9 +314,12 @@ Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el 
 | RT-07 | Tamizaje positivo con rutina propia `[VALIDAR-PROFESIONAL]` | Por lo que respondiste en el tamizaje, consulta a un médico antes de entrenar fuerte. Tu rutina queda activa: si algo te duele o te sientes mal, detente. |
 | RT-08 | Estancamiento con rutina propia | {ejercicio} lleva {sesiones} sesiones sin subir. Tu rutina no cambia; si quieres ajustarla, usa /ajustes. |
 | RT-09 | `/ajustes` → [Rutina] | ¿Qué quieres cambiar? [Reescribir un día] [Cambiar días] [Usar el plan del bot] |
+| RT-10 | Carga sin unidad | ¿En qué unidad está la carga de {ejercicio} ({valor})? [kg] [lb] [Barras] [Placas] [Otra] |
+| RT-11 | [Otra] en RT-10 | Escribe el nombre de la unidad de tu máquina, por ejemplo pines. |
 
 - RT-05 traduce cada botón a un patrón: Pecho `PUSH_H`, Hombro `PUSH_V`, Espalda: remo `PULL_H`, Espalda: jalón `PULL_V`, Cuádriceps `SQUAT`, Femoral y glúteo `HINGE`, Una pierna `SINGLE_LEG`, Brazos `ARMS`, Abdomen `CORE`.
 - Para un usuario con plan generado, RT-09 cambia [Usar el plan del bot] por [Usar mi rutina].
+- RT-10 sale una vez por cada ejercicio con carga sin unidad, en el orden del día. La respuesta a RT-11 sigue las reglas de §7.3 y puede fallar con `unit_invalid`.
 - En RT-03, SC-01, PR-02 y BI-04, `{carga}` es el número con su unidad: "60 kg", "135 lb", "10 barras". Los botones [−kg] [+kg] de SC-01 pasan a [−{unidad}] [+{unidad}], con un paso de 1 en las unidades libres.
 - En `series.csv` de `/exportar`, la columna `carga_kg` pasa a `carga` y `unidad`.
 
@@ -364,7 +370,7 @@ Importar rutinas de otras apps o de archivos, rutinas por bloques o con semanas 
 - `[NEEDS CLARIFICATION]` ¿Una edición de la rutina aplica desde el lunes siguiente (propuesta, igual que T-045) o desde mañana para los días sin registros?
 - `[NEEDS CLARIFICATION]` ¿Las versiones Casa y Exprés salen del catálogo por patrón (propuesta) o la rutina propia solo tiene la versión Gym?
 - `[NEEDS CLARIFICATION]` Valores de los límites de §7.4, incluidos los incrementos en libras.
-- `[NEEDS CLARIFICATION]` Una carga escrita sin unidad, ¿se asume en kg (propuesta) o se pregunta la unidad con botones?
+- ~~`[NEEDS CLARIFICATION]`~~ **Resuelta el 2026-11-27:** una carga escrita sin unidad se pregunta con botones (RT-10); no se asume kg.
 - `[NEEDS CLARIFICATION: Q4]` Validación profesional de RN-RUT-009 y RT-07.
 
 ## 14. Plan de implementación
