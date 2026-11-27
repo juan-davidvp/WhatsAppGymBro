@@ -312,11 +312,11 @@ plannedLoad(exercise: PlannedExercise): Load        // `load`, o `loadKg` en kg 
 |---|---|---|
 | `training_routines` | `userId`, `version`, `activeFrom` (fecha local del lunes en que aplica), `days[]` según §8.1, `createdAt`, `replacedAt` | `userId+version` único |
 | `users.profile.planSource` | `own` o `generated`. Los usuarios actuales quedan en `generated` | — |
-| `planned_sessions.name` | Nombre de la sesión propia; `null` en las generadas | — |
+| `planned_sessions.name` | Nombre de la sesión propia (`null` si no tiene); las generadas no lo llevan | — |
 | `set_entries.load` | `{ value, unit }` según §8.1. Una serie anterior sin `load` se lee como `{ value: loadKg, unit: kg }` | — |
 | `personal_records` | Suma la unidad; un récord solo se compara con otros de su misma unidad | — |
 
-Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el historial no se pierde. La colección entra en `/exportar` y en el borrado total. [[modelo-de-datos]] se actualiza con la tarea T-112.
+Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el historial no se pierde. La colección entra en `/exportar` y en el borrado total. [[modelo-de-datos]] v0.10.0 la describe (T-112).
 
 ### 8.4 Mensajes (propuesta para [[plantillas-de-mensajes]] con T-113)
 

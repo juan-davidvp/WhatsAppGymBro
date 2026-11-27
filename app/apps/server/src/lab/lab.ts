@@ -16,6 +16,7 @@ import type {
   MessageStatsRepository,
   OutboxRepository,
   PlansRepository,
+  RoutinesRepository,
   UserRecord,
 } from '../ports/repositories.js';
 
@@ -29,6 +30,7 @@ export interface LabDeps {
   outbox: OutboxRepository;
   messageStats: MessageStatsRepository;
   plans: PlansRepository;
+  routines: RoutinesRepository;
   clock: () => Date;
 }
 

@@ -35,6 +35,7 @@ import type {
   PersonalRecordsRepository,
   WorkoutSessionsRepository,
   PlansRepository,
+  RoutinesRepository,
   SetEntriesRepository,
   TrainingHabitsRepository,
   ConsentsRepository,
@@ -95,6 +96,8 @@ export interface BotDependencies {
   habits: TrainingHabitsRepository;
   goals: GoalsRepository;
   plans: PlansRepository;
+  /** Rutina propia por versiones (T-112, SPEC-010). */
+  routines: RoutinesRepository;
   setEntries: SetEntriesRepository;
   days: DaysRepository;
   /** Estado del juego que guarda el cierre de días (T-060, T-061). */

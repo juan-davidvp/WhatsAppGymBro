@@ -18,6 +18,7 @@ import {
   type GoalRecord,
   type StoredGoal,
   type UserExport,
+  type StoredRoutine,
   type ScreeningType,
   type TrainingHabitRecord,
   type UserRecord,
@@ -127,6 +128,7 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
   const adjustments: (ExerciseAdjustment & { userId: string })[] = [];
   const meals: MealRecord[] = [];
   const favorites: FavoriteMealRecord[] = [];
+  const routines: (StoredRoutine & { userId: string })[] = [];
   let nextId = 1;
   const newId = () => (nextId++).toString(16).padStart(24, '0');
 
@@ -783,6 +785,24 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
         return Promise.resolve();
       },
     },
+    routines: {
+      save(userId, routine, activeFrom, now) {
+        const mine = routines.filter((r) => r.userId === userId);
+        const version = Math.max(0, ...mine.map((r) => r.version)) + 1;
+        for (const [i, r] of routines.entries()) {
+          if (r.userId === userId && r.replacedAt === null) routines[i] = { ...r, replacedAt: now };
+        }
+        const stored = { userId, version, activeFrom, routine, createdAt: now, replacedAt: null };
+        routines.push(stored);
+        return Promise.resolve(stored);
+      },
+      activeFor(userId, weekStart) {
+        const [found] = routines
+          .filter((r) => r.userId === userId && r.activeFrom <= weekStart)
+          .sort((a, b) => b.activeFrom.localeCompare(a.activeFrom) || b.version - a.version);
+        return Promise.resolve(found ?? null);
+      },
+    },
     exporter: {
       collect(userId) {
         const mine = <T extends { userId: string }>(rows: readonly T[]) =>
@@ -800,6 +820,10 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
           })),
           achievements: mine(achievements),
           body_measurements: mine(weights),
+          training_routines: mine(routines).map(({ routine, ...rest }) => ({
+            ...rest,
+            days: routine.days,
+          })),
         } as unknown as UserExport);
       },
     },
@@ -829,6 +853,7 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
         removeRows(adjustments, userId);
         removeRows(meals, userId);
         removeRows(favorites, userId);
+        removeRows(routines, userId);
         for (const event of events) if (event.subject?.userId === userId) event.subject = null;
         return Promise.resolve();
       },
@@ -878,5 +903,6 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
     adjustments,
     meals,
     favorites,
+    routines,
   };
 }

@@ -30,6 +30,7 @@ import {
   weeksRepository,
   xpLedgerRepository,
 } from './adapters/mongo/repositories.js';
+import { routinesRepository } from './adapters/mongo/routines-repository.js';
 import {
   messageStatsRepository,
   outboxRepository,
@@ -91,6 +92,7 @@ async function main(): Promise<void> {
     const streaks = streakStatesRepository(db);
     const notices = noticesRepository(db);
     const plans = plansRepository(db);
+    const routines = routinesRepository(db);
     const riskSignals = riskSignalsRepository(db);
     const workouts = workoutSessionsRepository(db);
     const achievements = achievementsRepository(db);
@@ -113,6 +115,7 @@ async function main(): Promise<void> {
       habits,
       goals: goalsRepository(db),
       plans,
+      routines,
       setEntries: setEntriesRepository(db),
       days,
       streaks,
@@ -150,6 +153,7 @@ async function main(): Promise<void> {
           streaks,
           notices,
           plans,
+          routines,
           riskSignals,
           workouts,
           achievements,

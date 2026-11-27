@@ -32,6 +32,9 @@ import {
  * progreso no cambien. Función pura: no recibe ni toca la rutina guardada (RN-RUT-003).
  */
 
+/** RN-RUT-001: de dónde sale el plan de un usuario (glosario: fuente del plan). */
+export type PlanSource = 'own' | 'generated';
+
 export interface RoutinePlanInputs {
   readonly routine: TrainingRoutine;
   /** Lunes de la semana (P-070). */

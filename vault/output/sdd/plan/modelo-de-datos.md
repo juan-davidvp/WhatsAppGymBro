@@ -3,12 +3,12 @@ titulo: Modelo de datos de la Fase 0
 tipo: sdd-plan
 hito: H3
 estado: borrador
-version: 0.9.0
+version: 0.10.0
 creado: 2026-10-18
-actualizado: 2026-11-11
+actualizado: 2026-11-27
 deriva_de: [glosario, reglas-de-negocio, seguridad-y-cumplimiento]
 fuentes: []
-relacionados: [plan-tecnico, plan-de-medicion, glosario]
+relacionados: [plan-tecnico, plan-de-medicion, glosario, spec-010-rutina-propia]
 ---
 
 # Modelo de datos · Fase 0
@@ -23,6 +23,8 @@ erDiagram
     USER ||--o{ SCREENING : responde
     USER ||--o{ GOAL : persigue
     USER ||--|| TRAINING_HABIT : declara
+    USER ||--o{ TRAINING_ROUTINE : escribe
+    TRAINING_ROUTINE ||--o{ WEEKLY_PLAN : origina
     USER ||--o{ WEEKLY_PLAN : recibe
     WEEKLY_PLAN ||--o{ PLANNED_SESSION : contiene
     PLANNED_SESSION ||--o{ WORKOUT_SESSION : se_realiza_como
@@ -46,13 +48,14 @@ erDiagram
 
 | Colección | Campos principales | Índices | Reglas / invariantes |
 |---|---|---|---|
-| `users` | `telegramUserId` (único), `chatId`, `status` (`active`·`paused`·`blocked`·`deleted`), `timezone`, `isAdultConfirmedAt`, `sex` (opcional, declarado), `level`, `equipmentProfile`, `settings` {`intensity`, `quietHours`, `purposesEnabled` (propósito → encendido; uno que falta está encendido, RN-MSJ-001), `gamificationEnabled`, `numberFreeMode`, `lowIntensityStart`}, `profile` {`goalType`, `level`, `availableDays`, `timeSlot`, `place`, `sessionMinutes`, `homeEquipment`, `heightCm`}, `onboarding` {`step`, `startedAt`, `interactions`, `completedAt`} | `telegramUserId` único | No se guarda la fecha de nacimiento: solo la confirmación de mayoría de edad (minimización, RN-SEG-001) |
+| `users` | `telegramUserId` (único), `chatId`, `status` (`active`·`paused`·`blocked`·`deleted`), `timezone`, `isAdultConfirmedAt`, `sex` (opcional, declarado), `level`, `equipmentProfile`, `settings` {`intensity`, `quietHours`, `purposesEnabled` (propósito → encendido; uno que falta está encendido, RN-MSJ-001), `gamificationEnabled`, `numberFreeMode`, `lowIntensityStart`}, `profile` {`goalType`, `level`, `availableDays`, `timeSlot`, `place`, `sessionMinutes`, `homeEquipment`, `heightCm`, `planSource` (`own`·`generated`; sin el campo, `generated`, RN-RUT-001)}, `onboarding` {`step`, `startedAt`, `interactions`, `completedAt`} | `telegramUserId` único | No se guarda la fecha de nacimiento: solo la confirmación de mayoría de edad (minimización, RN-SEG-001) |
 | `consents` | `userId`, `category` (`health_data`·`body_measurements`·`screening`·`ai_processing`·`analytics`), `granted`, `at`, `policyVersion` | `userId+category` | RN-DAT-001 |
 | `screenings` | `userId`, `type` (`pre_activity`·`food_body`), `result` (`clear`·`flag`), `at` | `userId` | **No se guardan las respuestas**, solo el resultado (minimización); solo con autorización `screening`. Las consecuencias (`lowIntensityStart`, `numberFreeMode`) van en `users.settings` siempre ([[tamizajes]] §3) |
 | `goals` | `userId`, `type`, `metric`, `startValue`, `targetValue`, `startDate`, `horizonWeeks`, `status` (`active`·`completed`·`partially_completed`·`changed`·`paused`), `closedAt`, `progressPct` | `userId+status` | Un solo `active` por usuario (RN-OBJ-001). `startValue` y `targetValue` quedan en null en un objetivo sin meta de peso del onboarding, hasta tener datos |
 | `training_habits` | `userId`, `days[]` {`weekday`, `declaredStart`, `learnedStart`, `location`} | `userId` único | RN-PLAN-002, RN-MSJ-006. `learnedStart` lo actualiza el planificador cuando hay P-049 sesiones de ese día; mientras tanto vale null y se usa la declarada |
 | `weekly_plans` | `userId`, `weekStart`, `days[]` {`date`, `dayType`, `plannedSessionId`}, `nextRotationStart`, `intensity` (`low`·`normal`) | `userId+weekStart` único | RN-PLAN-001 a 009. Se guarda una sola vez por semana; la siguiente continúa la rotación desde `nextRotationStart` (RN-PLAN-007) |
-| `planned_sessions` | `userId`, `date`, `template` (código de sesión, [[catalogo-de-ejercicios-base]] §5), `versions` {`GYM`, `HOME`, `EXPRESS`: {`exercises[]` {`exerciseCode`, `pattern`, `sets`, `reps` {min, max}, `targetReps`, `loadKg`, `restSeconds`}, `estimatedMinutes`}} | `userId+date` | RN-PLAN-003, RN-PLAN-006 |
+| `planned_sessions` | `userId`, `date`, `template` (código de sesión, [[catalogo-de-ejercicios-base]] §5, o `CUSTOM` en la rutina propia), `name` (solo en las de la rutina propia; `null` si no tiene nombre), `versions` {`GYM`, `HOME`, `EXPRESS`: {`exercises[]` {`exerciseCode`, `pattern`, `sets`, `reps` {min, max}, `targetReps`, `loadKg`, `load` {`value`, `unit`} y `customName` (estos dos, solo en la rutina propia), `restSeconds`}, `estimatedMinutes`}} | `userId+date` | RN-PLAN-003, RN-PLAN-006, RN-RUT-002, RN-RUT-013 |
+| `training_routines` | `userId`, `version`, `activeFrom` (lunes, fecha local, desde el que aplica), `days[]` {`weekday`, `name`, `exercises[]` {`exerciseCode`, `customName`, `pattern`, `sets`, `reps` {min, max}, `load` {`value`, `unit` {`kind`, `label`}}, `restSeconds`}}, `createdAt`, `replacedAt` | `userId+version` único | RN-RUT-001, RN-RUT-003, RN-RUT-011 y RN-RUT-012. Cada edición crea una versión nueva y la anterior queda con `replacedAt`; nada se borra. Una semana usa la última versión con `activeFrom` ≤ su lunes. El texto que escribió el usuario no se guarda |
 | `workout_sessions` | `userId`, `plannedSessionId`, `date`, `template`, `variant`, `status` (`active`·`completed`·`partial`·`abandoned`), `startedAt`, `endedAt`, `loggedAsPlanned`, `progress` (estado de la tarjeta: ejercicios, serie que toca, valores pendientes y series registradas), `rev`, `lastConfirmedAt` | `userId+date`; `userId+startedAt` | RN-ENT-004. La hora habitual aprendida (RN-MSJ-006) sale de las últimas sesiones por `startedAt`. `rev` sube en cada cambio: un toque de una tarjeta vieja no modifica nada (FR-003-03) |
 | `set_entries` | `sessionId`, `userId`, `exerciseCode`, `setIndex`, `reps`, `loadKg`, `edited`, `confirmedAt`, `idempotencyKey` | `idempotencyKey` único | RN-ENT-001; NFR-03 |
 | `personal_records` | `userId`, `exerciseCode`, `type` (`e1rm`·`reps`), `value`, `loadKg` y `reps` de la serie (para la bitácora, HU-006-3; los anteriores a T-081 no los tienen), `date`, `setKey` (clave de la serie) | `userId+exerciseCode+type`; `setKey` único | RN-ENT-005. Un récord por serie: repetir el toque no lo duplica |

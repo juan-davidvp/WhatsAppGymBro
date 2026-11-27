@@ -798,6 +798,8 @@ interface PlannedSessionDocument {
   userId: string;
   date: LocalDate;
   template: PlannedSession['template'];
+  /** RN-RUT-002: solo en las sesiones de la rutina propia (`null` si no tiene nombre). */
+  name?: string | null;
   versions: PlannedSession['versions'];
 }
 
@@ -819,7 +821,12 @@ export function plansRepository(db: Db): PlansRepository {
         date: d.date,
         type: d.dayType,
         session: doc
-          ? { id: d.plannedSessionId ?? '', template: doc.template, versions: doc.versions }
+          ? {
+              id: d.plannedSessionId ?? '',
+              template: doc.template,
+              ...(doc.name === undefined ? {} : { name: doc.name }),
+              versions: doc.versions,
+            }
           : null,
       };
     });
@@ -845,6 +852,7 @@ export function plansRepository(db: Db): PlansRepository {
             userId,
             date: day.date,
             template: day.session.template,
+            ...(day.session.name === undefined ? {} : { name: day.session.name }),
             versions: day.session.versions,
           });
           plannedSessionId = _id.toHexString();

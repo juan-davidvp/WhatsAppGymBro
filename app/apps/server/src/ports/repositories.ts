@@ -11,12 +11,14 @@ import type {
   LocalDate,
   LocalTime,
   OnboardingStep,
+  PlanSource,
   PlannedSession,
   PlayerState,
   SessionProgress,
   SessionTemplate,
   SessionVariant,
   TrainingPlace,
+  TrainingRoutine,
   WeeklyPlan,
   Weekday,
   WeeklyQuest,
@@ -76,6 +78,8 @@ export interface UserProfile {
   readonly homeEquipment: readonly string[];
   /** Opcional y solo con autorización `body_measurements` (RN-OBJ-005, RN-DAT-001). */
   readonly heightCm: number | null;
+  /** RN-RUT-001: rutina propia o plan generado; los usuarios de antes de SPEC-010, `generated`. */
+  readonly planSource: PlanSource;
 }
 
 export const EMPTY_PROFILE: UserProfile = {
@@ -87,6 +91,7 @@ export const EMPTY_PROFILE: UserProfile = {
   sessionMinutes: null,
   homeEquipment: [],
   heightCm: null,
+  planSource: 'generated',
 };
 
 export interface UsersRepository {
@@ -591,6 +596,30 @@ export interface PlansRepository {
   moveSession(userId: string, weekStart: LocalDate, from: LocalDate, to: LocalDate): Promise<void>;
   /** Descarta una semana futura todavía sin usar, para regenerarla (RN-ENT-003). */
   discardWeek(userId: string, weekStart: LocalDate): Promise<void>;
+}
+
+/** Versión guardada de la rutina propia (`training_routines`, SPEC-010 §8.3). */
+export interface StoredRoutine {
+  readonly version: number;
+  /** Lunes desde el que aplica (RN-RUT-001, RN-RUT-011). */
+  readonly activeFrom: LocalDate;
+  /** RN-RUT-012: la rutina interpretada; el texto que escribió no se guarda. */
+  readonly routine: TrainingRoutine;
+  readonly createdAt: Date;
+  /** Cuándo la reemplazó una versión nueva; `null` en la última (RN-RUT-003). */
+  readonly replacedAt: Date | null;
+}
+
+export interface RoutinesRepository {
+  /** RN-RUT-003: guarda una versión nueva y cierra la anterior con `replacedAt`; no borra nada. */
+  save(
+    userId: string,
+    routine: TrainingRoutine,
+    activeFrom: LocalDate,
+    now: Date,
+  ): Promise<StoredRoutine>;
+  /** RN-RUT-001: la versión de la semana de `weekStart`, la última con `activeFrom` ≤ ese lunes. */
+  activeFor(userId: string, weekStart: LocalDate): Promise<StoredRoutine | null>;
 }
 
 export interface ExerciseSet {
