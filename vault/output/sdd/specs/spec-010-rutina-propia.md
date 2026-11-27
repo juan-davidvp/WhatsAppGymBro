@@ -4,7 +4,7 @@ tipo: sdd-spec
 id: SPEC-010
 hito: H3
 estado: borrador
-version: 0.1.0
+version: 0.2.0
 fase: 0
 prioridad: P1
 depende_de: [SPEC-001, SPEC-002, SPEC-003]
@@ -31,6 +31,7 @@ El plan generado de [[spec-002-plan-y-sesion-del-dia]] se conserva para quien no
 | Entrada | Texto con formato fijo, un mensaje por día, leído por un analizador determinista (sin IA) y confirmado con botones. Exige la enmienda 1.1.0 de la [[constitucion]] (principio IV). |
 | Progresión | El bot sugiere la carga y avisa del estancamiento, pero **nunca cambia** ejercicios, series ni repeticiones de la rutina. |
 | Seguridad | Con tamizaje previo a la actividad positivo, la rutina propia se puede usar, con un aviso de cuidado fijo. No se aplica la intensidad baja de RN-SEG-002. |
+| Unidades de carga | Además de kilogramos, la carga acepta gramos, libras y **unidades libres de la máquina**, como las barras o placas numeradas de una columna de peso. Una unidad libre no tiene masa conocida, pero sirve para comparar: 11 barras es más que 10 (RN-RUT-013). |
 
 ## 3. Auditoría del alcance
 
@@ -39,9 +40,9 @@ El plan generado es la entrada de casi todo el bot. La estrategia es que la ruti
 ### 3.1 No cambia
 
 - Día que cuenta, cierre de días y de semanas, racha, XP, niveles, misiones y logros (SPEC-005).
-- Récords personales, bitácora, `/progreso`, peso, objetivos y mantenimiento (SPEC-006).
+- Peso corporal, objetivos, mantenimiento y la pantalla de `/progreso` (SPEC-006).
 - Motor de política de mensajes, presupuestos, silencio, pausa y planificador (SPEC-007).
-- Tarjeta de sesión, 1 toque por serie, "La hice tal cual", deshacer y dolor (SPEC-003).
+- Flujo de la tarjeta de sesión: 1 toque por serie, "La hice tal cual", deshacer y dolor (SPEC-003).
 - `/hoy`, "Hoy no puedo" y mover una sesión dentro de la semana (SPEC-002, HU-002-2 y HU-002-3).
 - Comida, `/exportar`, `/borrar_datos`, `/privacidad` y `/lab`.
 
@@ -57,6 +58,12 @@ El plan generado es la entrada de casi todo el bot. La estrategia es que la ruti
 | `messaging/message-settings.ts` | AJ-04 suma [Rutina] | HU-010-6 |
 | `bot/create-bot.ts` | Ruta de texto de la rutina y acción de botón `rt` | RN-RUT-004 |
 | `events/schema.ts` | Eventos de §8.5 y la propiedad `source` en `plan_generated` | Constitución IX |
+| `sessions/card.ts` · `card-actions.ts` | La carga se muestra con su unidad ("10 barras") y los botones [−kg] [+kg] usan la unidad del ejercicio y su paso | RN-RUT-013 |
+| `sessions/records.ts` · `progress/logbook.ts` | Los récords se comparan solo dentro de la misma unidad; el e1RM, solo con kg o lb. PR-02 y BI-04 muestran la unidad | RN-RUT-014 |
+| `privacy/export-files.ts` | `series.csv` cambia `carga_kg` por `carga` y `unidad` | RN-INT-002 |
+
+> [!warning] La carga con unidad sí toca el seguimiento
+> Hoy la carga es siempre `loadKg`, en 11 archivos del servidor. Aceptar unidades libres obliga a que series, récords, bitácora y exportación guarden y comparen la carga con su unidad. Las pantallas y los flujos no cambian; cambian el texto de la carga y la comparación. Los registros anteriores se leen como kg, sin migración.
 
 ### 3.3 Es nuevo
 
@@ -74,6 +81,8 @@ El plan generado es la entrada de casi todo el bot. La estrategia es que la ruti
 1. **Dado** el día lunes, **cuando** escribe "Pecho y tríceps" en una línea y debajo "Press banca 4x8-10 @60", **entonces** el bot lo interpreta como la sesión "Pecho y tríceps" con 4 series de 8 a 10 repeticiones y 60 kg.
 2. **Dado** una línea sin series ni repeticiones, **cuando** la envía, **entonces** el bot dice qué línea falló y por qué, y no guarda nada de ese día hasta que todas las líneas sean válidas.
 3. **Dado** un ejercicio que no está en el catálogo, **cuando** lo escribe, **entonces** el bot pregunta con botones qué trabaja y lo guarda como ejercicio propio.
+4. **Dado** una máquina con barras numeradas y sin peso marcado, **cuando** escribe "Aperturas en máquina 3x12 @10 barras", **entonces** el bot guarda la carga como 10 barras, la muestra así en la tarjeta y nunca la convierte a kg.
+5. **Dado** "Press banca 4x8 @135 lb", **cuando** lo envía, **entonces** la carga queda en libras y se muestra en libras.
 
 ### HU-010-3 · Revisar y confirmar mi rutina (P1)
 1. **Dado** un día interpretado, **cuando** el bot lo muestra, **entonces** puede tocar [Confirmar] o [Reescribir].
@@ -85,7 +94,9 @@ El plan generado es la entrada de casi todo el bot. La estrategia es que la ruti
 
 ### HU-010-5 · Ver la carga sugerida sin que cambie mi rutina (P2)
 1. **Dado** que llegó al tope del rango en las últimas P-019 sesiones de un ejercicio, **cuando** abre la sesión, **entonces** la serie viene precargada con el incremento sugerido y su rutina guardada no cambia.
-2. **Dado** P-022 sesiones sin progreso en un ejercicio, **cuando** termina la sesión, **entonces** recibe un aviso informativo, sin botones que cambien su rutina.
+2. **Dado** aperturas en máquina con 10 barras en el tope del rango, **cuando** toca subir, **entonces** la sugerencia es 11 barras.
+3. **Dado** que la semana pasada hizo 12 repeticiones con 10 barras, **cuando** hoy hace 12 con 11 barras, **entonces** queda como récord personal de ese ejercicio.
+4. **Dado** P-022 sesiones sin progreso en un ejercicio, **cuando** termina la sesión, **entonces** recibe un aviso informativo, sin botones que cambien su rutina.
 
 ### HU-010-6 · Editar mi rutina (P2)
 1. **Dado** `/ajustes` → [Rutina], **cuando** reescribe el jueves, **entonces** el cambio aplica desde el lunes siguiente y la semana en curso conserva lo registrado.
@@ -107,10 +118,11 @@ El plan generado es la entrada de casi todo el bot. La estrategia es que la ruti
 | FR-010-07 | La carga precargada DEBE seguir RN-RUT-007 y no se guarda en la rutina. |
 | FR-010-08 | El texto que escribe el usuario NO DEBE ir a eventos ni registros (RN-RUT-012, RN-DAT-005). |
 | FR-010-09 | `training_routines` DEBE entrar en `/exportar` y en el borrado total (RN-RUT-012). |
+| FR-010-10 | La carga DEBE guardarse con su unidad en la rutina y en cada serie, y compararse solo entre registros de la misma unidad (RN-RUT-013, RN-RUT-014). |
 
 ## 6. Reglas aplicables
 
-RN-RUT-001 a RN-RUT-012 (nuevas) · RN-PLAN-002, RN-PLAN-007, RN-PLAN-009 y RN-PLAN-010 · RN-ENT-001, RN-ENT-002, RN-ENT-004 y RN-ENT-005 · RN-DQC-001 · RN-SEG-001, RN-SEG-002, RN-SEG-007 y RN-SEG-008 · RN-DAT-005.
+RN-RUT-001 a RN-RUT-014 (nuevas) · RN-PLAN-002, RN-PLAN-007, RN-PLAN-009 y RN-PLAN-010 · RN-ENT-001, RN-ENT-002, RN-ENT-004 y RN-ENT-005 · RN-DQC-001 · RN-SEG-001, RN-SEG-002, RN-SEG-007 y RN-SEG-008 · RN-DAT-005.
 
 Con rutina propia **no aplican** RN-PLAN-001, RN-PLAN-004, RN-PLAN-005 y RN-PLAN-006, que gobiernan el plan generado, ni las estrategias de RN-ENT-003.
 
@@ -130,7 +142,7 @@ Un mensaje por día de entreno. Mayúsculas, tildes y espacios repetidos no impo
 
 ```
 línea 1 (opcional)   <nombre de la sesión>
-línea de ejercicio   <ejercicio> <series>x<repeticiones>[-<repeticiones>] [@<carga>[kg]] [desc <segundos>s | desc <minutos>min]
+línea de ejercicio   <ejercicio> <series>x<repeticiones>[-<repeticiones>] [@<carga> [<unidad>]] [desc <segundos>s | desc <minutos>min]
 ```
 
 | Elemento | Regla | Ejemplos válidos |
@@ -138,7 +150,7 @@ línea de ejercicio   <ejercicio> <series>x<repeticiones>[-<repeticiones>] [@<ca
 | Nombre de la sesión | Primera línea sin el esquema de series. Si falta, la sesión se llama por su día | `Pecho y tríceps` |
 | Ejercicio | Texto antes del esquema | `Press banca`, `Curl martillo` |
 | Series × repeticiones | Entero, `x`, `X` o `×`, y un entero o un rango con `-` o `–` | `4x8`, `4 x 8-10`, `3×12–15` |
-| Carga (opcional) | `@` seguido de un número con punto o coma, con o sin `kg` | `@60`, `@ 62,5 kg` |
+| Carga (opcional) | `@`, un número con punto o coma y, si quiere, una unidad (§7.3) | `@60`, `@ 62,5 kg`, `@135 lb`, `@10 barras`, `@7 placas` |
 | Descanso (opcional) | `desc` o `descanso` y un número con `s`, `seg` o `min` | `desc 90s`, `descanso 2min` |
 
 Ejemplo de un día completo:
@@ -147,11 +159,23 @@ Ejemplo de un día completo:
 Pecho y tríceps
 Press banca 4x8-10 @60
 Press inclinado con mancuerna 3x10-12
+Aperturas en máquina 3x12 @10 barras
 Fondos 3x12
-Extensión de tríceps en polea 3x12-15 desc 60s
+Extensión de tríceps en polea 3x12-15 @7 placas desc 60s
 ```
 
-### 7.3 Límites (parámetros nuevos)
+### 7.3 Unidades de carga
+
+| Lo que escribe | Unidad guardada | Cómo se trata |
+|---|---|---|
+| Nada, `kg`, `kgs`, `kilo`, `kilos` | `kg` | Masa. Sin unidad se asume kg `[supuesto]` y RT-03 lo muestra para que lo confirme |
+| `g`, `gr`, `gramos` | `kg` | Se divide entre 1000 al guardar |
+| `lb`, `lbs`, `libra`, `libras` | `lb` | Masa en libras. Se guarda y se muestra en libras, sin convertir |
+| Cualquier otra palabra: `barras`, `placas`, `nivel`, `pines` | `custom` con su etiqueta | Escala ordinal de la máquina, sin masa conocida. Sirve para comparar, no para sumar kilos |
+
+La etiqueta de una unidad libre se guarda en minúsculas, tal como la escribió, y se muestra después del número ("10 barras"). Cada ejercicio conserva la unidad de su última serie registrada.
+
+### 7.4 Límites (parámetros nuevos)
 
 Se registran en [[parametros]] con la tarea T-110. Los valores son una propuesta `[supuesto]` para revisión del PO.
 
@@ -160,27 +184,31 @@ Se registran en [[parametros]] con la tarea T-110. Los valores son una propuesta
 | `routine.exercisesPerSession` | 1–12 | Ejercicios por día |
 | `routine.setsRange` | 1–10 | Series por ejercicio |
 | `routine.repsRange` | 1–50 | Repeticiones, con mínimo ≤ máximo |
-| `routine.loadRangeKg` | 0–500, en pasos de 0,5 | Carga indicada |
+| `routine.loadRange` | 0–500 en kg; 0–1100 en lb; 0–100 en unidad libre | Carga indicada |
+| `routine.customUnitMaxChars` | 12, solo letras | Etiqueta de una unidad libre |
+| `training.lbIncrements` | 5 lb tren superior · 10 lb tren inferior `[V]` | Incremento de RN-RUT-007 en libras |
+| `training.lbStep` | 5 lb | Paso de [−lb] [+lb] en la tarjeta |
 | `routine.restSecondsRange` | 15–600 | Descanso indicado |
 | `routine.sessionNameMaxChars` | 24 | Nombre de la sesión |
 | `routine.exerciseNameChars` | 2–40 | Nombre de un ejercicio |
 | `routine.customExercisesMax` | 60 | Ejercicios propios por usuario |
 | `routine.messageMaxChars` | 1500 | Largo del mensaje de un día |
 
-### 7.4 Errores de una línea
+### 7.5 Errores de una línea
 
 El bot responde RT-04 con el número de cada línea que falló y su motivo. Nada se guarda hasta que el día entero es válido.
 
 | Código | Motivo |
 |---|---|
 | `missing_scheme` | No hay series × repeticiones |
-| `sets_out_of_range` · `reps_out_of_range` | Fuera de los límites de §7.3, o mínimo mayor que máximo |
+| `sets_out_of_range` · `reps_out_of_range` | Fuera de los límites de §7.4, o mínimo mayor que máximo |
 | `load_invalid` · `rest_invalid` | Carga o descanso mal escritos o fuera de límites |
+| `unit_invalid` | Unidad con números o más larga que `routine.customUnitMaxChars` |
 | `name_length` | Nombre del ejercicio o de la sesión fuera de límites |
 | `too_many_exercises` · `empty_day` | Más ejercicios de los permitidos, o ninguno |
 | `time_based` | Repeticiones en segundos (`3x45s`); no se admiten en esta versión |
 
-### 7.5 Botones
+### 7.6 Botones
 
 Acción nueva `rt` en los datos de botón (`v1:rt:<valor>`), dentro del límite de 64 bytes de Telegram.
 
@@ -198,13 +226,23 @@ Acción nueva `rt` en los datos de botón (`v1:rt:<valor>`), dentro del límite 
 ```ts
 type PlanSource = 'own' | 'generated';
 
+type LoadUnit =
+  | { readonly kind: 'kg' }
+  | { readonly kind: 'lb' }
+  | { readonly kind: 'custom'; readonly label: string }; // "barras", "placas"
+
+interface Load {
+  readonly value: number;
+  readonly unit: LoadUnit;
+}
+
 interface RoutineExercise {
   readonly exerciseCode: string;         // del catálogo, o `U_<SLUG>` si es propio
   readonly customName: string | null;    // solo en los propios
   readonly pattern: MovementPattern;
   readonly sets: number;
   readonly reps: { readonly min: number; readonly max: number };
-  readonly loadKg: number | null;        // la carga que escribió, si la escribió
+  readonly load: Load | null;            // la carga que escribió, con su unidad
   readonly restSeconds: number | null;
 }
 
@@ -244,7 +282,7 @@ planFromRoutine(input: {
 | `versions.GYM` | Sus ejercicios, en su orden, con sus series y repeticiones |
 | `versions.HOME` · `versions.EXPRESS` | Del catálogo, por patrón y equipamiento, como RN-PLAN-010 |
 | `PlannedExercise.targetReps` | El mínimo de su rango |
-| `PlannedExercise.loadKg` | La sugerencia de RN-RUT-007 |
+| `PlannedExercise.load` (reemplaza a `loadKg`) | La sugerencia de RN-RUT-007, con su unidad. El plan generado usa siempre kg |
 | `PlannedExercise.restSeconds` | El que escribió, o P-078 |
 | `nextRotationStart` · `intensity` | `0` · `normal` (RN-RUT-009) |
 
@@ -255,6 +293,8 @@ planFromRoutine(input: {
 | `training_routines` | `userId`, `version`, `activeFrom` (fecha local del lunes en que aplica), `days[]` según §8.1, `createdAt`, `replacedAt` | `userId+version` único |
 | `users.profile.planSource` | `own` o `generated`. Los usuarios actuales quedan en `generated` | — |
 | `planned_sessions.name` | Nombre de la sesión propia; `null` en las generadas | — |
+| `set_entries.load` | `{ value, unit }` según §8.1. Una serie anterior sin `load` se lee como `{ value: loadKg, unit: kg }` | — |
+| `personal_records` | Suma la unidad; un récord solo se compara con otros de su misma unidad | — |
 
 Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el historial no se pierde. La colección entra en `/exportar` y en el borrado total. [[modelo-de-datos]] se actualiza con la tarea T-112.
 
@@ -274,6 +314,8 @@ Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el 
 
 - RT-05 traduce cada botón a un patrón: Pecho `PUSH_H`, Hombro `PUSH_V`, Espalda: remo `PULL_H`, Espalda: jalón `PULL_V`, Cuádriceps `SQUAT`, Femoral y glúteo `HINGE`, Una pierna `SINGLE_LEG`, Brazos `ARMS`, Abdomen `CORE`.
 - Para un usuario con plan generado, RT-09 cambia [Usar el plan del bot] por [Usar mi rutina].
+- En RT-03, SC-01, PR-02 y BI-04, `{carga}` es el número con su unidad: "60 kg", "135 lb", "10 barras". Los botones [−kg] [+kg] de SC-01 pasan a [−{unidad}] [+{unidad}], con un paso de 1 en las unidades libres.
+- En `series.csv` de `/exportar`, la columna `carga_kg` pasa a `carga` y `unidad`.
 
 ### 8.5 Eventos (para [[plan-de-medicion]] con T-116)
 
@@ -281,7 +323,7 @@ Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el 
 |---|---|
 | `plan_source_chosen` | `source` (`own`·`generated`) · `context` (`onboarding`·`settings`) |
 | `routine_day_saved` | `exercises` · `customExercises` · `attempts` |
-| `routine_parse_failed` | `errors` · `firstCode` (código de §7.4) |
+| `routine_parse_failed` | `errors` · `firstCode` (código de §7.5) |
 | `routine_saved` | `trainingDays` · `exercises` · `customExercises` · `context` |
 | `plan_generated` (existente) | Suma `source` |
 
@@ -295,6 +337,7 @@ Ningún evento lleva nombres de ejercicios ni texto de la rutina.
 | SC-010-2 | Toda línea válida se interpreta igual al escribirla de nuevo en su forma canónica (prueba de propiedades). |
 | SC-010-3 | Ninguna función cambia la rutina guardada: 0 diferencias tras generar planes, cerrar semanas y detectar estancamientos (prueba de propiedades). |
 | SC-010-4 | Confirmar una serie de la rutina propia sigue costando 1 toque (RN-ENT-001). |
+| SC-010-5 | Ninguna carga en unidad libre se convierte a kg ni se compara con otra unidad (prueba de propiedades). |
 
 ## 10. Casos límite
 
@@ -303,6 +346,8 @@ Ningún evento lleva nombres de ejercicios ni texto de la rutina.
 - **Patrón sin versión C:** se compensa como dice RN-PLAN-010.
 - **Mover una sesión:** HU-002-3 sigue igual, pero la sesión movida conserva su nombre y sus ejercicios.
 - **Usuario actual con plan generado:** sigue igual hasta que elija [Usar mi rutina].
+- **Cambio de máquina o de unidad:** si un ejercicio pasa de barras a kg, la comparación de récords y de progresión empieza de nuevo en la unidad nueva; la historia anterior se conserva.
+- **Peso corporal:** un ejercicio sin carga no tiene unidad y se compara por repeticiones, como hoy.
 
 ## 11. Riesgos
 
@@ -318,17 +363,19 @@ Importar rutinas de otras apps o de archivos, rutinas por bloques o con semanas 
 
 - `[NEEDS CLARIFICATION]` ¿Una edición de la rutina aplica desde el lunes siguiente (propuesta, igual que T-045) o desde mañana para los días sin registros?
 - `[NEEDS CLARIFICATION]` ¿Las versiones Casa y Exprés salen del catálogo por patrón (propuesta) o la rutina propia solo tiene la versión Gym?
-- `[NEEDS CLARIFICATION]` Valores de los límites de §7.3.
+- `[NEEDS CLARIFICATION]` Valores de los límites de §7.4, incluidos los incrementos en libras.
+- `[NEEDS CLARIFICATION]` Una carga escrita sin unidad, ¿se asume en kg (propuesta) o se pregunta la unidad con botones?
 - `[NEEDS CLARIFICATION: Q4]` Validación profesional de RN-RUT-009 y RT-07.
 
 ## 14. Plan de implementación
 
 Tareas de M11 en [[tareas-fase-0]], de adentro hacia afuera:
 
-1. **T-110 · Dominio:** analizador, validación y alias del catálogo, con pruebas primero.
+1. **T-110 · Dominio:** analizador, validación, unidades de carga y alias del catálogo, con pruebas primero.
 2. **T-111 · Dominio:** `planFromRoutine` y versiones Casa y Exprés.
 3. **T-112 · Datos:** `training_routines`, `planSource` y `ensureWeek` con las dos fuentes.
 4. **T-113 · Onboarding:** pasos nuevos y textos RT-01 a RT-07.
 5. **T-114 · Sesión:** nombres propios, carga sugerida y aviso de estancamiento.
 6. **T-115 · Ajustes:** [Rutina] en `/ajustes`.
 7. **T-116 · Medición:** eventos de §8.5.
+8. **T-117 · Carga con unidad:** series, récords, bitácora, tarjeta y exportación con la unidad de cada carga.

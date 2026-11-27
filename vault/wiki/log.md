@@ -896,3 +896,8 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 - [[spec-010-rutina-propia]]: auditoría de impacto, historias, reglas, formato de entrada, tipos de salida, datos, mensajes y eventos propuestos.
 - La rutina propia produce el mismo plan semanal que el generador, así que día que cuenta, juego, progreso, récords y mensajes no cambian.
 - Tareas T-110 a T-116 en el hito M11. Los parámetros, plantillas y eventos se registran con su tarea para no desalinear la bóveda del código.
+
+## [2026-11-27] decision | SPEC-010 v0.2.0: unidades de carga
+- **Aclaración del PO sobre HU-010-2:** muchas máquinas tienen barras o placas numeradas sin peso marcado. La carga acepta kg, g, lb y unidades libres (barras, placas, nivel), y 11 barras cuenta como más que 10.
+- **Reglas:** RN-RUT-013 (unidades) y RN-RUT-014 (comparación solo dentro de la misma unidad; e1RM solo en kg o lb). RN-RUT-002 y RN-RUT-007 se ajustan.
+- **Impacto:** la carga deja de ser siempre `loadKg`, así que series, récords, bitácora, tarjeta y exportación cambian cómo guardan, comparan y muestran la carga (T-117). Las pantallas y los flujos no cambian, y las series anteriores se leen como kg.

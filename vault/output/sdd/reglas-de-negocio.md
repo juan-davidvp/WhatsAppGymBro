@@ -76,16 +76,18 @@ relacionados: [parametros, constitucion, glosario, estrategia-de-pruebas]
 | ID | Regla | Parámetros | Origen |
 |---|---|---|---|
 | RN-RUT-001 | El plan de cada usuario sale de una de dos fuentes: **rutina propia** o **plan generado** (RN-PLAN-001). En el onboarding la primera opción es la rutina propia. Cambiar de fuente aplica desde el lunes siguiente y la semana en curso conserva lo registrado. | — | ADR-019 |
-| RN-RUT-002 | La rutina propia asigna a cada día de entreno una sesión con nombre opcional y sus ejercicios; cada ejercicio lleva series, repeticiones (un número o un rango) y, si el usuario quiere, carga y descanso. Los días de entreno están dentro de P-074. | P-074 | ADR-019 |
+| RN-RUT-002 | La rutina propia asigna a cada día de entreno una sesión con nombre opcional y sus ejercicios; cada ejercicio lleva series, repeticiones (un número o un rango) y, si el usuario quiere, carga con su unidad (RN-RUT-013) y descanso. Los días de entreno están dentro de P-074. | P-074 | ADR-019 |
 | RN-RUT-003 | El sistema **nunca modifica** la rutina propia: no cambia ejercicios, orden, series ni repeticiones. Solo el usuario la edita, y cada edición crea una versión nueva sin borrar la anterior. | — | ADR-019 |
 | RN-RUT-004 | El texto de un día se interpreta con un analizador determinista del dominio, sin IA, con el formato de [[spec-010-rutina-propia]] §7.2. Antes pasa por el detector de alertas (RN-SEG-007). Si una línea no es válida, se dice su número y su motivo, y no se guarda nada de ese día. | — | ADR-019, constitución IV |
 | RN-RUT-005 | Un ejercicio se reconoce si su nombre normalizado coincide con el nombre o un alias del catálogo. Si no, es un ejercicio propio, con un código estable para ese usuario y el patrón de movimiento que el usuario elige con botones. | — | ADR-019 |
 | RN-RUT-006 | La versión A (gym) de cada sesión es la rutina del usuario. Las versiones B (casa) y C (exprés) se arman del catálogo con los patrones de sus ejercicios y su equipamiento, como en RN-PLAN-010; las tres cuentan para el día (RN-PLAN-003). `[supuesto]` | P-013 | ADR-019 |
-| RN-RUT-007 | Cada serie se precarga con el mínimo del rango de repeticiones del usuario y con la carga sugerida: la última registrada, o la que escribió si no hay historial, más el incremento de RN-ENT-002 cuando se cumple con su propio rango. La sugerencia no se guarda en la rutina. | P-019, P-020, P-021 | ADR-019 |
+| RN-RUT-007 | Cada serie se precarga con el mínimo del rango de repeticiones del usuario y con la carga sugerida: la última registrada, o la que escribió si no hay historial, más un incremento cuando se cumple la progresión doble de RN-ENT-002 con su propio rango: en kg, P-020 o P-021; en lb, el incremento en libras de SPEC-010 §7.4; en una unidad libre, una posición más (de 10 a 11 barras). La sugerencia no se guarda en la rutina. | P-019, P-020, P-021 | ADR-019 |
 | RN-RUT-008 | Con rutina propia, el estancamiento de RN-ENT-003 solo se avisa, una vez por ejercicio, sin estrategias que cambien la rutina. | P-022 | ADR-019 |
 | RN-RUT-009 | Con el tamizaje previo a la actividad positivo, o sin hacerlo, la rutina propia se puede usar: al activarla se muestra el aviso de cuidado RT-07 y la sesión no pasa a intensidad baja. Es una excepción a RN-SEG-002 para esta fuente (decisión del PO, 2026-11-27). `[VALIDAR-PROFESIONAL]` | — | ADR-019, [[seguridad-y-cumplimiento]] |
 | RN-RUT-010 | La rutina propia deja al menos P-017 días de descanso por semana (RN-PLAN-008). Los días seguidos de P-018 y las reglas de nivel de RN-PLAN-004 no se aplican a esta fuente. | P-017 | Seguridad |
 | RN-RUT-011 | Una edición de la rutina (un día, los días o la fuente) aplica desde el lunes siguiente; la semana en curso conserva lo registrado, como en HU-002-4. `[supuesto]` | — | ADR-019 |
+| RN-RUT-013 | La carga se guarda con su unidad: kg (los gramos se convierten a kg), lb (sin convertir) o una **unidad libre** de la máquina, como barras o placas numeradas, que se guarda con su etiqueta. Una unidad libre es una escala ordinal sin masa conocida: nunca se convierte a kg ni se suma con otras unidades. Una carga sin unidad se asume en kg. `[supuesto]` | — | PO, 2026-11-27 |
+| RN-RUT-014 | Progresión, estancamiento y récords comparan solo registros del mismo ejercicio en la misma unidad. En una unidad libre hay récord cuando sube el valor con al menos las mismas repeticiones, o cuando suben las repeticiones con el mismo valor; el e1RM de RN-ENT-005 solo se calcula en kg o lb. | P-024 | PO, 2026-11-27 |
 | RN-RUT-012 | El texto de la rutina no se guarda ni va a eventos o registros: solo se guarda la rutina interpretada, con los nombres de los ejercicios propios. La rutina entra en la exportación (RN-INT-002) y en el borrado total (RN-DAT-003). | — | RN-DAT-005 |
 
 ## RN-NUT · Nutrición
@@ -194,4 +196,4 @@ relacionados: [parametros, constitucion, glosario, estrategia-de-pruebas]
 
 ---
 
-**Conteo:** 115 reglas · 16 con `[VALIDAR-PROFESIONAL]` (lo verifica `herramientas/lint_trazabilidad.py`).
+**Conteo:** 117 reglas · 16 con `[VALIDAR-PROFESIONAL]` (lo verifica `herramientas/lint_trazabilidad.py`).
