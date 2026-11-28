@@ -881,3 +881,8 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 - **Siguen en `borrador`:** SPEC-004 (HU-004-4 y HU-004-5, comida con IA), SPEC-006 (HU-006-7 y HU-006-8) y SPEC-008 (HU-008-2 y HU-008-3), por las tareas que el PO dejó fuera de este cierre.
 - **SPEC-009 sigue en `borrador`:** RN-DAT-004 (fotos de comida) depende de T-053 y RN-DAT-007 (política de datos con responsable) de Q5, y ninguna tiene prueba todavía.
 - **T-104 sigue abierta** hasta terminar T-100 (despliegue y 72 horas) y T-103 (prueba manual en el gym).
+
+## [2026-11-20] editar | T-100 despliegue sin GitHub
+- **Ruta nueva:** [[guia-despliegue-railway]] §4.1 explica `railway up` desde `app/`, que sube el código y Railway construye con el `Dockerfile` (`F110`).
+- **`app/.railwayignore`:** deja fuera el `.env` local, `infra/` y las pruebas al subir.
+- **No se usa una imagen de Docker Hub:** con Trial o Hobby tendría que ser pública (`F109`) y dejaría el código a la vista.
