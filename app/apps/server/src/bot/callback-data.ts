@@ -47,6 +47,8 @@ export type CallbackAction =
   | { action: 'ex'; value: string }
   /** Objetivo y mantenimiento: GO-01 a GO-03, GO-09, MA y la propuesta de meta (T-082). */
   | { action: 'gl'; value: string }
+  /** [Rutina] en `/ajustes` (T-115, SPEC-010 §7.6). */
+  | { action: 'rt'; value: string }
   /** Comida: `<operación>` y el borrador de la comida en curso (T-050, T-051). */
   | { action: 'ml'; op: string; state: string };
 
@@ -88,6 +90,7 @@ export function encodeCallbackData(action: CallbackAction): string {
     case 'pg':
     case 'gl':
     case 'ex':
+    case 'rt':
       return checkSize(`${VERSION}:${action.action}:${checkValue(action.value)}`);
   }
 }
@@ -117,7 +120,8 @@ export function parseCallbackData(data: string): CallbackAction | null {
       action === 'aj' ||
       action === 'pg' ||
       action === 'gl' ||
-      action === 'ex') &&
+      action === 'ex' ||
+      action === 'rt') &&
     arg !== undefined &&
     value === undefined &&
     VALUE.test(arg)

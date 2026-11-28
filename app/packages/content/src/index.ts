@@ -30,6 +30,7 @@ export { BOT_COMMANDS, MAIN_KEYBOARD } from './navigation.js';
 export {
   ROUTINE_ERROR_REASONS,
   ROUTINE_PATTERN_BUTTONS,
+  ROUTINE_SWITCH_LABEL,
   ROUTINE_UNIT_BUTTONS,
   routineErrorLines,
   routineSessionName,

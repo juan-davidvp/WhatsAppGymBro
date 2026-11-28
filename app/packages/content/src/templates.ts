@@ -765,7 +765,7 @@ export const MESSAGE_TEMPLATES = z.array(messageTemplateSchema).parse([
     kind: 'response',
     when: '`/ajustes`',
     text: '¿Qué quieres ajustar?',
-    buttons: ['Mensajes', 'Días de entreno', 'Objetivo'],
+    buttons: ['Mensajes', 'Días de entreno', 'Objetivo', 'Rutina'],
   },
   {
     id: 'AJ-05',
@@ -1359,6 +1359,12 @@ export const MESSAGE_TEMPLATES = z.array(messageTemplateSchema).parse([
     buttons: [],
   },
   {
+    id: 'RT-09',
+    kind: 'response',
+    text: '¿Qué quieres cambiar?',
+    buttons: ['Reescribir un día', 'Cambiar días', 'Usar el plan del bot'],
+  },
+  {
     id: 'RT-10',
     kind: 'onboarding',
     text: '¿En qué unidad está la carga de {ejercicio} ({valor})?',
@@ -1368,6 +1374,24 @@ export const MESSAGE_TEMPLATES = z.array(messageTemplateSchema).parse([
     id: 'RT-11',
     kind: 'onboarding',
     text: 'Escribe el nombre de la unidad de tu máquina, por ejemplo pines.',
+    buttons: [],
+  },
+  {
+    id: 'RT-12',
+    kind: 'response',
+    text: 'Listo. Desde el {fecha} tu rutina queda así:{resumen} Esta semana sigue como está, con todo lo que registraste.',
+    buttons: [],
+  },
+  {
+    id: 'RT-13',
+    kind: 'response',
+    text: 'Listo. Desde el {fecha} te armo el plan con tu nivel y tus minutos. Tu rutina queda guardada.',
+    buttons: [],
+  },
+  {
+    id: 'RT-14',
+    kind: 'response',
+    text: '¿Qué día quieres reescribir?',
     buttons: [],
   },
   {

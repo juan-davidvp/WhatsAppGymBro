@@ -3,9 +3,9 @@ titulo: Plantillas de mensajes (contenido versionado)
 tipo: sdd-contenido
 hito: H3
 estado: borrador
-version: 0.27.0
+version: 0.28.0
 creado: 2026-10-18
-actualizado: 2026-11-27
+actualizado: 2026-11-28
 deriva_de: [voz-y-marca, proactividad-sin-spam, cada-dia-cuenta, seguridad-y-cumplimiento]
 fuentes: []
 relacionados: [spec-007-proactividad-y-mensajes, spec-009-seguridad-y-privacidad, reglas-de-negocio]
@@ -241,10 +241,10 @@ relacionados: [spec-007-proactividad-y-mensajes, spec-009-seguridad-y-privacidad
 | AJ-01 | `/ajustes` | Tus mensajes: **{intensidad}** · sin mensajes de {inicio} a {fin} · apagados: {apagados}. [Cantidad] [Silencio] [Tipos] |
 | AJ-02 | [Tipos] | Toca un tipo para apagarlo o encenderlo. [Listo] |
 | AJ-03 | Cambio guardado | Listo, guardado. |
-| AJ-04 | `/ajustes` | ¿Qué quieres ajustar? [Mensajes] [Días de entreno] [Objetivo] |
+| AJ-04 | `/ajustes` | ¿Qué quieres ajustar? [Mensajes] [Días de entreno] [Objetivo] [Rutina] |
 | AJ-05 | Días de entreno guardados (T-045) | Listo. Desde el {fecha} entrenas {dias}. Esta semana sigue como está, con todo lo que registraste. |
 
-> - AJ-04 es la entrada de `/ajustes` cuando el onboarding ya terminó. [Mensajes] abre AJ-01. [Días de entreno] abre ON-10 con los días actuales marcados. [Objetivo] sigue el camino de [Nueva meta] (§2.8); si elige el objetivo que ya tiene, vuelve a AJ-04.
+> - AJ-04 es la entrada de `/ajustes` cuando el onboarding ya terminó. [Mensajes] abre AJ-01. [Días de entreno] abre ON-10 con los días actuales marcados. [Objetivo] sigue el camino de [Nueva meta] (§2.8); si elige el objetivo que ya tiene, vuelve a AJ-04. [Rutina] abre RT-09 (§3.3). Con rutina propia, [Días de entreno] hace lo mismo que [Cambiar días] de RT-09.
 > - Los días se validan como en el onboarding: fuera de P-074 responde ON-11, y si el plan usa menos días de los marcados, AJ-05 va seguido de ON-12 (RN-PLAN-004).
 > - AJ-05: `{fecha}` es el lunes de la semana siguiente ("lunes 26") y `{dias}` son los días de entreno del plan nuevo ("lunes, miércoles y viernes").
 > - [Ajustar plan] y [Ajustar días] de los mensajes proactivos, [Sí, ajustar] de RG-03 y [Ajustar plan] de CU-06 abren ON-10 de esta misma ruta.
@@ -441,14 +441,21 @@ Columnas de cada CSV:
 | RT-06 | Listo, tu rutina quedó así:{resumen} Cada día te aviso con tu sesión. |
 | RT-07 | Por lo que respondiste en el tamizaje, consulta a un médico antes de entrenar fuerte. Tu rutina queda activa: si algo te duele o te sientes mal, detente. |
 | RT-08 | {ejercicio} lleva {sesiones} sesiones sin subir. Tu rutina no cambia; si quieres ajustarla, usa /ajustes. |
+| RT-09 | ¿Qué quieres cambiar? [Reescribir un día] [Cambiar días] [Usar el plan del bot] |
 | RT-10 | ¿En qué unidad está la carga de {ejercicio} ({valor})? [kg] [lb] [Barras] [Placas] [Otra] |
 | RT-11 | Escribe el nombre de la unidad de tu máquina, por ejemplo pines. |
+| RT-12 | Listo. Desde el {fecha} tu rutina queda así:{resumen} Esta semana sigue como está, con todo lo que registraste. |
+| RT-13 | Listo. Desde el {fecha} te armo el plan con tu nivel y tus minutos. Tu rutina queda guardada. |
+| RT-14 | ¿Qué día quieres reescribir? |
 
 > - **RT-05:** cada botón es un patrón de movimiento ([[spec-010-rutina-propia]] §8.4): Pecho `PUSH_H`, Hombro `PUSH_V`, Espalda: remo `PULL_H`, Espalda: jalón `PULL_V`, Cuádriceps `SQUAT`, Femoral y glúteo `HINGE`, Una pierna `SINGLE_LEG`, Brazos `ARMS`, Abdomen `CORE`.
 > - **RT-10:** [kg] y [lb] son esas unidades; [Barras] y [Placas], unidades libres con esa etiqueta en minúsculas; [Otra] pide la etiqueta con RT-11.
 > - **RT-03 y RT-06:** cada ejercicio va en su forma canónica (`Press de banca con barra 4x8-10 @60 kg desc 90s`) y cada día como `{dia} · {sesion}`.
 > - **RT-04:** cada error va en su línea como `Línea {n}: {motivo}`; los que tocan todo el mensaje (línea 0), como `Todo el día: {motivo}`.
 > - **RT-08:** sale al terminar una sesión de la rutina propia, una vez por ejercicio, en lugar de ES-01 y sin botones (RN-RUT-008). `{sesiones}` = P-022.
+> - **RT-09:** se abre con [Rutina] de AJ-04. Con el plan del bot solo lleva [Usar mi rutina], que pide la rutina de cada día con RT-02. [Cambiar días] abre ON-10 con los días actuales: los días nuevos se escriben con RT-02 y los que se quitan salen de la rutina. [Usar el plan del bot] pregunta ON-09 y ON-15 si faltan el nivel o los minutos.
+> - **RT-12 y RT-13:** todo cambio de [Rutina] aplica desde el lunes siguiente (RN-RUT-011). `{fecha}` es ese lunes, como en AJ-05 («lunes 26»).
+> - **RT-14:** un botón por día de la rutina, con el nombre del día.
 
 #### Motivos de RT-04
 

@@ -941,3 +941,11 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 - **Pruebas:** `domain/src/routine/routine-progression.test.ts` y `server/src/sessions/routine-session.test.ts` cubren HU-010-4 (1 y 2), HU-010-5 (1, 2 y 4), SC-010-4 (1 toque por serie), RN-RUT-007, RN-RUT-008 y RN-RUT-010.
 - **Bóveda:** RT-08 en [[plantillas-de-mensajes]] §3.3 (v0.27.0); P-113 y P-114 en [[parametros]]; [[modelo-de-datos]] v0.12.0; [[spec-010-rutina-propia]] v0.6.0.
 - **Pendiente para T-117:** la bitácora y la pantalla de progreso aún muestran el código de un ejercicio propio en vez de su nombre, y las cargas en lb o unidades libres se muestran como peso corporal en la tarjeta.
+
+## [2026-11-28] implementar | T-115 [Rutina] en /ajustes
+- **Menú:** AJ-04 suma [Rutina], que abre RT-09. Con rutina propia: [Reescribir un día] (RT-14), [Cambiar días] (la pantalla ON-10 de AJ-04) y [Usar el plan del bot]. Con el plan del bot, solo [Usar mi rutina].
+- **RN-RUT-011:** cada cambio guarda una versión nueva desde el lunes siguiente (RT-12) y rehace la semana siguiente si aún no se usó; la semana en curso queda como estaba, con lo registrado. Al cambiar días se escriben solo los días nuevos y los quitados salen de la rutina; el hábito y `availableDays` siguen a los días.
+- **HU-010-7:** [Usar mi rutina] pide la rutina de cada día marcado. [Usar el plan del bot] pregunta nivel y minutos si faltan (ON-09 y ON-15), arma el plan del bot desde el lunes siguiente (RT-13) y deja la rutina guardada.
+- **Código:** la escritura de cada día pasa a `onboarding/routine-writer.ts`, compartida por el inicio y `/ajustes`; `plans/routine-settings.ts` lleva el menú y sus flujos, y `plans/days-change.ts` el cambio de días que comparten AJ-04 y la rutina propia. El cambio en curso se guarda en `users.routineEdit` ([[modelo-de-datos]] v0.13.0). Acción `rt` en los botones.
+- **Pruebas:** `plans/routine-settings.test.ts` (HU-010-6, HU-010-7 1 y 2, RN-RUT-011 y RN-RUT-004 dentro de `/ajustes`) y `content/src/routine-texts.test.ts`.
+- **Bóveda:** RT-09, RT-12, RT-13, RT-14 y AJ-04 en [[plantillas-de-mensajes]] (v0.28.0), con textos nuevos para revisión del PO; [[spec-010-rutina-propia]] v0.7.0.

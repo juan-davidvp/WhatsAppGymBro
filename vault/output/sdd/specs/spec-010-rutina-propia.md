@@ -4,12 +4,12 @@ tipo: sdd-spec
 id: SPEC-010
 hito: H3
 estado: borrador
-version: 0.6.0
+version: 0.7.0
 fase: 0
 prioridad: P1
 depende_de: [SPEC-001, SPEC-002, SPEC-003]
 creado: 2026-11-27
-actualizado: 2026-11-27
+actualizado: 2026-11-28
 deriva_de: [registro-de-decisiones, flujos-de-usuario, fundamentos-de-entrenamiento]
 fuentes: []
 relacionados: [spec-001-onboarding-y-objetivo, spec-002-plan-y-sesion-del-dia, spec-003-registro-de-entrenamiento, reglas-de-negocio, constitucion, catalogo-de-ejercicios-base]
@@ -227,7 +227,7 @@ Acción nueva `rt` en los datos de botón (`v1:rt:<valor>`), dentro del límite 
 | `u_<índice>_<unidad>` | Unidad de una carga escrita sin unidad: `kg`, `lb`, `barras`, `placas` u `otra` (RT-10) |
 | `edit` · `days` · `src` | Menú de [Rutina] en `/ajustes` (RT-09) |
 
-En el inicio, estos valores van en la acción `ob` de su paso (`v1:ob:plan_source:own`, `v1:ob:routine_day:ok_monday`): así un botón de otro paso repite la pregunta actual, como en el resto del inicio. La acción `rt` queda para `/ajustes` (T-115).
+En el inicio, estos valores van en la acción `ob` de su paso (`v1:ob:plan_source:own`, `v1:ob:routine_day:ok_monday`): así un botón de otro paso repite la pregunta actual, como en el resto del inicio. La acción `rt` queda para `/ajustes` (T-115): RT-09 usa `edit` y `src`; [Cambiar días] reutiliza `v1:aj:days`, la pantalla de días de AJ-04; RT-14 usa `w_<día>`; ON-09 y ON-15 dentro de [Usar el plan del bot] usan `lv_<nivel>` y `mn<minutos>`.
 
 ## 8. Salidas
 
@@ -336,11 +336,14 @@ Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el 
 | RT-07 | Tamizaje positivo con rutina propia `[VALIDAR-PROFESIONAL]` | Por lo que respondiste en el tamizaje, consulta a un médico antes de entrenar fuerte. Tu rutina queda activa: si algo te duele o te sientes mal, detente. |
 | RT-08 | Estancamiento con rutina propia | {ejercicio} lleva {sesiones} sesiones sin subir. Tu rutina no cambia; si quieres ajustarla, usa /ajustes. |
 | RT-09 | `/ajustes` → [Rutina] | ¿Qué quieres cambiar? [Reescribir un día] [Cambiar días] [Usar el plan del bot] |
+| RT-12 | Cambio de la rutina guardado | Listo. Desde el {fecha} tu rutina queda así:{resumen} Esta semana sigue como está, con todo lo que registraste. |
+| RT-13 | Vuelta al plan del bot | Listo. Desde el {fecha} te armo el plan con tu nivel y tus minutos. Tu rutina queda guardada. |
+| RT-14 | [Reescribir un día] | ¿Qué día quieres reescribir? |
 | RT-10 | Carga sin unidad | ¿En qué unidad está la carga de {ejercicio} ({valor})? [kg] [lb] [Barras] [Placas] [Otra] |
 | RT-11 | [Otra] en RT-10 | Escribe el nombre de la unidad de tu máquina, por ejemplo pines. |
 
 - RT-05 traduce cada botón a un patrón: Pecho `PUSH_H`, Hombro `PUSH_V`, Espalda: remo `PULL_H`, Espalda: jalón `PULL_V`, Cuádriceps `SQUAT`, Femoral y glúteo `HINGE`, Una pierna `SINGLE_LEG`, Brazos `ARMS`, Abdomen `CORE`.
-- Para un usuario con plan generado, RT-09 cambia [Usar el plan del bot] por [Usar mi rutina].
+- Para un usuario con plan generado, RT-09 solo lleva [Usar mi rutina]: reescribir un día o cambiar los días de la rutina no aplican sin rutina. Sus días se cambian con [Días de entreno] de AJ-04, como en T-045.
 - RT-10 sale una vez por cada ejercicio con carga sin unidad, en el orden del día. La respuesta a RT-11 sigue las reglas de §7.3 y puede fallar con `unit_invalid`.
 - En RT-03, SC-01, PR-02 y BI-04, `{carga}` es el número con su unidad: "60 kg", "135 lb", "10 barras". Los botones [−kg] [+kg] de SC-01 pasan a [−{unidad}] [+{unidad}], con un paso de 1 en las unidades libres.
 - En `series.csv` de `/exportar`, la columna `carga_kg` pasa a `carga` y `unidad`.

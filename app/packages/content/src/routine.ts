@@ -42,6 +42,9 @@ export const ROUTINE_UNIT_BUTTONS: readonly {
   { label: 'Otra', unit: null },
 ];
 
+/** RT-09 con el plan del bot: su único botón (nota de RT-09, plantillas §3.3). */
+export const ROUTINE_SWITCH_LABEL = 'Usar mi rutina';
+
 /** Motivos de RT-04, en el orden de la bóveda. `{min}` y `{max}` salen de `LIMITS`. */
 export const ROUTINE_ERROR_REASONS: Readonly<Record<RoutineLineError, string>> = {
   missing_scheme: 'falta series x repeticiones, como 4x8',

@@ -254,6 +254,10 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
         }));
         return Promise.resolve();
       },
+      setRoutineEdit(userId, routineEdit) {
+        updateUser(userId, (user) => ({ ...user, routineEdit }));
+        return Promise.resolve();
+      },
       setRoutineDraft(userId, routineDraft) {
         updateUser(userId, (user) => ({
           ...user,

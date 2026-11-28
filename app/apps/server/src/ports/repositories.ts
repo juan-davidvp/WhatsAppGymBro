@@ -67,6 +67,8 @@ export interface UserRecord {
     /** Rutina propia en curso (SPEC-010 §7.1); se borra al guardarla. */
     readonly routineDraft?: RoutineDraft | null;
   };
+  /** Cambio de la rutina desde `/ajustes` en curso (T-115); se borra al guardarlo. */
+  readonly routineEdit?: RoutineEdit | null;
   readonly createdAt: Date;
 }
 
@@ -78,6 +80,19 @@ export interface RoutineDraft {
   readonly pending: RoutineDayDraft | null;
   /** Ejercicio del día pendiente que espera la etiqueta de su unidad (RT-11). */
   readonly unitLabelFor: number | null;
+}
+
+/** Cambio de la rutina desde `/ajustes` (T-115, SPEC-010 HU-010-6 y HU-010-7). */
+export interface RoutineEdit {
+  /** Reescribir un día, cambiar los días o pasar a la rutina propia. */
+  readonly kind: 'day' | 'days' | 'own';
+  /** Días que se escriben en este cambio, en orden. */
+  readonly toWrite: readonly Weekday[];
+  /** Días de la rutina vigente; siguen los que están en `weekdays` y no se reescriben. */
+  readonly keep: readonly RoutineDay[];
+  /** Días de entreno de la rutina nueva. */
+  readonly weekdays: readonly Weekday[];
+  readonly draft: RoutineDraft;
 }
 
 export type TimeSlot = 'morning' | 'midday' | 'afternoon' | 'evening';
@@ -128,6 +143,8 @@ export interface UsersRepository {
   restartOnboarding(userId: string, step: OnboardingStep): Promise<void>;
   /** Guarda (o borra con `null`) la rutina en curso del inicio (SPEC-010 §7.1). */
   setRoutineDraft(userId: string, draft: RoutineDraft | null): Promise<void>;
+  /** Guarda (o borra con `null`) el cambio de la rutina en curso desde `/ajustes`. */
+  setRoutineEdit(userId: string, edit: RoutineEdit | null): Promise<void>;
 }
 
 export interface BodyMeasurementsRepository {

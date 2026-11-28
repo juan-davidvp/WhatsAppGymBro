@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ROUTINE_ERROR_REASONS,
   ROUTINE_PATTERN_BUTTONS,
+  ROUTINE_SWITCH_LABEL,
   ROUTINE_UNIT_BUTTONS,
   routineErrorLines,
   templateById,
@@ -60,5 +61,11 @@ describe('RN-RUT-013 · RT-10 pregunta la unidad de una carga escrita sin unidad
       null,
     ]);
     expect(noteOf('RT-10')).toContain('[Otra] pide la etiqueta con RT-11');
+  });
+});
+
+describe('HU-010-7 · RT-09 con el plan del bot', () => {
+  it('[Usar mi rutina] es el botón que dice la nota de RT-09', () => {
+    expect(noteOf('RT-09')).toContain(`solo lleva [${ROUTINE_SWITCH_LABEL}]`);
   });
 });

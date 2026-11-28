@@ -58,6 +58,11 @@ import { answerDeletion, deleteDataCommand } from '../privacy/deletion.js';
 import { answerExport, exportCommand } from '../privacy/export.js';
 import { encodeCallbackData, parseCallbackData, type NavTarget } from './callback-data.js';
 import { answerSettings, settingsCommand } from '../messaging/message-settings.js';
+import {
+  answerRoutineEditText,
+  answerRoutineSettings,
+  openRoutineMenu,
+} from '../plans/routine-settings.js';
 import { answerTrainingDays, isTrainingDaysValue } from '../plans/training-days.js';
 import { answerPause, pauseCommand } from '../messaging/pause.js';
 import { answerGoal } from '../goals/goal-actions.js';
@@ -396,9 +401,12 @@ export function createBot({
       case 'ps':
         return answerPause(user, action.value, useCases);
       case 'aj':
+        if (action.value === 'routine') return openRoutineMenu(user, useCases);
         return isTrainingDaysValue(action.value)
           ? answerTrainingDays(user, action.value, useCases)
           : answerSettings(user, action.value, useCases);
+      case 'rt':
+        return answerRoutineSettings(user, action.value, useCases);
       case 'ex':
         return answerExport(user, action.value, useCases, (reply) => sendAll(ctx, [reply]));
       case 'gl':
@@ -437,6 +445,11 @@ export function createBot({
         text === undefined
           ? await onboardingPrompt(user, useCases)
           : await answerOnboardingText(user, text, useCases);
+      if (replies.length > 0) return sendAll(ctx, replies);
+    }
+    // SPEC-010 (T-115): el texto de un día mientras se cambia la rutina desde /ajustes.
+    if (user && text !== undefined && user.routineEdit) {
+      const replies = await answerRoutineEditText(user, text, useCases);
       if (replies.length > 0) return sendAll(ctx, replies);
     }
     return sendOutOfDomain(ctx);

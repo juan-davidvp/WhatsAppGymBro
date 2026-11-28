@@ -201,6 +201,9 @@ export function usersRepository(db: Db): UsersRepository {
         { $set: { 'onboarding.routineDraft': draft } },
       );
     },
+    async setRoutineEdit(userId, routineEdit) {
+      await collection.updateOne({ _id: new ObjectId(userId) }, { $set: { routineEdit } });
+    },
     async setOnboardingStep(userId, step) {
       await collection.updateOne(
         { _id: new ObjectId(userId) },
