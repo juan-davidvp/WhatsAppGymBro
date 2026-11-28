@@ -1,5 +1,6 @@
 import {
   PARAMETERS,
+  type Load,
   type ExerciseAdjustment,
   type PlayerState,
   type QuestKind,
@@ -186,8 +187,23 @@ export function usersRepository(db: Db): UsersRepository {
     async restartOnboarding(userId, step) {
       await collection.updateOne(
         { _id: new ObjectId(userId) },
-        { $set: { profile: EMPTY_PROFILE, 'onboarding.step': step } },
+        {
+          $set: {
+            profile: EMPTY_PROFILE,
+            'onboarding.step': step,
+            'onboarding.routineDraft': null,
+          },
+        },
       );
+    },
+    async setRoutineDraft(userId, draft) {
+      await collection.updateOne(
+        { _id: new ObjectId(userId) },
+        { $set: { 'onboarding.routineDraft': draft } },
+      );
+    },
+    async setRoutineEdit(userId, routineEdit) {
+      await collection.updateOne({ _id: new ObjectId(userId) }, { $set: { routineEdit } });
     },
     async setOnboardingStep(userId, step) {
       await collection.updateOne(
@@ -219,6 +235,7 @@ export function setEntriesRepository(db: Db): SetEntriesRepository {
         setIndex: d['setIndex'] as number,
         reps: d['reps'] as number,
         loadKg: d['loadKg'] as number,
+        ...(d['load'] ? { load: d['load'] as Load } : {}),
         edited: d['edited'] === true,
         confirmedAt: d['confirmedAt'] as Date,
       }));
@@ -798,6 +815,8 @@ interface PlannedSessionDocument {
   userId: string;
   date: LocalDate;
   template: PlannedSession['template'];
+  /** RN-RUT-002: solo en las sesiones de la rutina propia (`null` si no tiene nombre). */
+  name?: string | null;
   versions: PlannedSession['versions'];
 }
 
@@ -819,7 +838,12 @@ export function plansRepository(db: Db): PlansRepository {
         date: d.date,
         type: d.dayType,
         session: doc
-          ? { id: d.plannedSessionId ?? '', template: doc.template, versions: doc.versions }
+          ? {
+              id: d.plannedSessionId ?? '',
+              template: doc.template,
+              ...(doc.name === undefined ? {} : { name: doc.name }),
+              versions: doc.versions,
+            }
           : null,
       };
     });
@@ -845,6 +869,7 @@ export function plansRepository(db: Db): PlansRepository {
             userId,
             date: day.date,
             template: day.session.template,
+            ...(day.session.name === undefined ? {} : { name: day.session.name }),
             versions: day.session.versions,
           });
           plannedSessionId = _id.toHexString();
@@ -967,6 +992,8 @@ export function personalRecordsRepository(db: Db): PersonalRecordsRepository {
         date: d['date'] as LocalDate,
         loadKg: typeof d['loadKg'] === 'number' ? d['loadKg'] : null,
         reps: typeof d['reps'] === 'number' ? d['reps'] : null,
+        ...(d['load'] ? { load: d['load'] as Load } : {}),
+        ...(typeof d['customName'] === 'string' ? { customName: d['customName'] } : {}),
       }));
     },
   };

@@ -32,6 +32,7 @@ const HAPPY_UNTIL_WEIGHT: Step[] = [
   'Acepto',
   'Sí',
   'Ganar músculo',
+  'Ármame un plan',
   'Nunca',
   'L',
   'X',
@@ -145,6 +146,7 @@ describe('HU-009-1 · T-032 · sin autorización', () => {
     const flow = await onboard(
       'No acepto',
       'Sí',
+      'Ármame un plan',
       'Nunca',
       'L',
       'J',
@@ -168,7 +170,15 @@ describe('HU-009-1 · T-032 · sin autorización', () => {
 
 describe('HU-001-3 · T-032 · días, lugar y equipamiento', () => {
   it('los días se marcan editando el mismo mensaje y fuera de P-074 no se aceptan', async () => {
-    const flow = await onboard('Acepto', 'Sí', 'Ganar fuerza', '6 meses o más', 'L', 'Listo');
+    const flow = await onboard(
+      'Acepto',
+      'Sí',
+      'Ganar fuerza',
+      'Ármame un plan',
+      '6 meses o más',
+      'L',
+      'Listo',
+    );
     expect(flow.calls.filter((c) => c.method === 'editMessageText')).toHaveLength(1);
     expect(flow.last()?.text).toBe(
       renderTemplate('ON-11', {
@@ -184,6 +194,7 @@ describe('HU-001-3 · T-032 · días, lugar y equipamiento', () => {
       'Acepto',
       'Sí',
       'Ganar fuerza',
+      'Ármame un plan',
       'Nunca',
       'L',
       'M',
@@ -202,6 +213,7 @@ describe('HU-001-3 · T-032 · días, lugar y equipamiento', () => {
       'Acepto',
       'Sí',
       'Ser constante',
+      'Ármame un plan',
       'Nunca',
       'M',
       'J',
@@ -225,6 +237,7 @@ describe('HU-001-3 · T-032 · días, lugar y equipamiento', () => {
       'Acepto',
       'Sí',
       'Ser constante',
+      'Ármame un plan',
       'Nunca',
       'M',
       'J',
@@ -329,6 +342,7 @@ describe('RN-SEG-003 · T-032 · SCOFF positivo', () => {
       'Acepto',
       'Sí',
       'Perder grasa',
+      'Ármame un plan',
       'Nunca',
       'L',
       'X',
@@ -354,7 +368,7 @@ describe('RN-SEG-003 · T-032 · SCOFF positivo', () => {
 
 describe('SPEC-001 §8 · FR-001-01 · T-032 · retomar', () => {
   it('empezar de nuevo vuelve al objetivo, borra lo declarado y conserva privacidad y edad', async () => {
-    const flow = await onboard('Acepto', 'Sí', 'Ganar fuerza', 'Nunca');
+    const flow = await onboard('Acepto', 'Sí', 'Ganar fuerza', 'Ármame un plan', 'Nunca');
     await flow.act({ text: '/start' });
     await flow.act('Empezar de nuevo');
     expect(flow.user()?.onboarding.step).toBe('goal');

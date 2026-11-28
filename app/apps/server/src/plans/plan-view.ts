@@ -1,4 +1,4 @@
-import { SESSION_NAMES, WEEKDAY_NAMES, renderTemplate } from '@gymbro/content';
+import { WEEKDAY_NAMES, renderTemplate, sessionName } from '@gymbro/content';
 import { WEEK_DAYS, operationalDate, weekdayOf, type LocalDate } from '@gymbro/domain';
 import type { Reply } from '../onboarding/replies.js';
 import type { UserRecord } from '../ports/repositories.js';
@@ -20,7 +20,7 @@ export async function planView(user: UserRecord, deps: PlanDeps): Promise<Reply[
     const line = day.session
       ? renderTemplate('PN-02', {
           dia: dayLabel(day.date),
-          sesion: SESSION_NAMES[day.session.template],
+          sesion: sessionName(day.session),
           minutos: Math.round(day.session.versions.GYM.estimatedMinutes),
         })
       : renderTemplate('PN-03', { dia: dayLabel(day.date) });

@@ -6,6 +6,7 @@ import type {
   ExerciseAdjustmentsRepository,
   PainFlagsRepository,
   PlansRepository,
+  RoutinesRepository,
   SetEntriesRepository,
   ScreeningsRepository,
   TrainingHabitsRepository,
@@ -24,6 +25,7 @@ export interface OnboardingDeps {
   habits: TrainingHabitsRepository;
   goals: GoalsRepository;
   plans: PlansRepository;
+  routines: RoutinesRepository;
   setEntries: SetEntriesRepository;
   adjustments: ExerciseAdjustmentsRepository;
   painFlags: PainFlagsRepository;

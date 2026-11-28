@@ -1,4 +1,5 @@
 import { EXPORT_CSV, EXPORT_JSON_FILE, type ExportCsvKey } from '@gymbro/content';
+import { entryLoad, loadUnitLabel, type Load } from '@gymbro/domain';
 import type { UserExport } from '../ports/repositories.js';
 import type { ZipEntry } from './zip.js';
 
@@ -65,6 +66,12 @@ function csvFile(key: ExportCsvKey, rows: readonly (readonly unknown[])[]): ZipE
 const rowsOf = (data: UserExport, collection: string): readonly Row[] => data[collection] ?? [];
 
 /** Los archivos del ZIP a partir de lo guardado del usuario. */
+/** RN-RUT-013: carga de una serie exportada; una sin `load` es kg. */
+function loadOf(row: Row): Load {
+  const load = row['load'] as Load | undefined;
+  return entryLoad({ loadKg: Number(row['loadKg'] ?? 0), ...(load ? { load } : {}) });
+}
+
 export function exportFiles(data: UserExport, generatedAt: Date): ZipEntry[] {
   const portions = (row: Row) => (row['portions'] ?? {}) as Row;
   const json = JSON.stringify(
@@ -91,7 +98,8 @@ export function exportFiles(data: UserExport, generatedAt: Date): ZipEntry[] {
         s['exerciseCode'],
         Number(s['setIndex']) + 1,
         s['reps'],
-        s['loadKg'],
+        loadOf(s).value,
+        loadUnitLabel(loadOf(s).unit),
         s['edited'],
       ]),
     ),

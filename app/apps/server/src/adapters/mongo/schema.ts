@@ -24,6 +24,7 @@ export const COLLECTIONS = {
   training_habits: [{ keys: ['userId'], unique: true }],
   weekly_plans: [{ keys: ['userId', 'weekStart'], unique: true }],
   planned_sessions: [{ keys: ['userId', 'date'] }],
+  training_routines: [{ keys: ['userId', 'version'], unique: true }],
   workout_sessions: [{ keys: ['userId', 'date'] }, { keys: ['userId', 'startedAt'] }],
   set_entries: [{ keys: ['idempotencyKey'], unique: true }],
   personal_records: [

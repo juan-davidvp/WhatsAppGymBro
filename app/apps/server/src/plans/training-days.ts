@@ -4,38 +4,22 @@ import {
   renderTemplate,
   templateById,
 } from '@gymbro/content';
-import {
-  PARAMETERS,
-  WEEK_DAYS,
-  addDays,
-  operationalDate,
-  weekStartOf,
-  weekdayOf,
-  type LocalDate,
-  type Weekday,
-} from '@gymbro/domain';
+import { PARAMETERS, WEEK_DAYS, weekdayOf, type LocalDate, type Weekday } from '@gymbro/domain';
 import type { CallbackAction } from '../bot/callback-data.js';
 import { settingsMenu } from '../messaging/message-settings.js';
 import { joinSpanish } from '../onboarding/profile-steps.js';
 import { button, plain, type Reply } from '../onboarding/replies.js';
-import type {
-  TrainingHabitsRepository,
-  UserRecord,
-  UsersRepository,
-  WorkoutSessionsRepository,
-} from '../ports/repositories.js';
-import { ensureWeek, regenerateWeek, type PlanDeps } from './weekly-plan.js';
+import type { UserRecord } from '../ports/repositories.js';
+import { applyTrainingDays, mondayLabel, type TrainingDaysDeps } from './days-change.js';
+import { changeOwnRoutineDays } from './routine-settings.js';
 
 /**
  * Días de entreno desde `/ajustes` (T-045, HU-002-4, RN-PLAN-001, RN-PLAN-004). La
- * semana en curso queda como está y el plan nuevo empieza el lunes siguiente.
+ * semana en curso queda como está y el plan nuevo empieza el lunes siguiente. Con
+ * rutina propia, los días nuevos se escriben y los quitados salen de la rutina (T-115).
  */
 
-export interface TrainingDaysDeps extends PlanDeps {
-  users: UsersRepository;
-  habits: TrainingHabitsRepository;
-  workouts: WorkoutSessionsRepository;
-}
+export type { TrainingDaysDeps } from './days-change.js';
 
 const aj = (value: string): CallbackAction => ({ action: 'aj', value });
 const OPEN = 'days';
@@ -77,55 +61,20 @@ export function trainingDaysScreen(user: UserRecord, edit = true): Reply {
   return screen(maskOf(user.profile.availableDays), edit);
 }
 
-/** RN-PLAN-002: el hábito sigue a los días; los que se quedan conservan su hora aprendida. */
-async function saveHabit(
-  user: UserRecord,
-  days: readonly Weekday[],
-  deps: TrainingDaysDeps,
-): Promise<void> {
-  const habit = await deps.habits.get(user.id);
-  const reference = habit?.days[0];
-  const slot = user.profile.timeSlot ?? 'morning';
-  await deps.habits.save({
-    userId: user.id,
-    days: days.map(
-      (weekday) =>
-        habit?.days.find((d) => d.weekday === weekday) ?? {
-          weekday,
-          declaredStart: reference?.declaredStart ?? PARAMETERS.habit.timeSlotStarts[slot],
-          learnedStart: null,
-          location: reference?.location ?? user.profile.place ?? 'gym',
-        },
-    ),
-  });
-}
-
 async function saveDays(
   user: UserRecord,
   days: readonly Weekday[],
   deps: TrainingDaysDeps,
 ): Promise<Reply[]> {
-  const previous = user.profile.availableDays;
-  if (maskOf(days) === maskOf(previous)) return [settingsMenu(true)];
+  if (maskOf(days) === maskOf(user.profile.availableDays)) return [settingsMenu(true)];
+  // SPEC-010 (T-115): con rutina propia, los días nuevos se escriben con RT-02.
+  if (user.profile.planSource === 'own') return changeOwnRoutineDays(user, days, deps);
 
-  const monday = weekStartOf(operationalDate(deps.clock(), user.timezone));
-  const nextMonday = addDays(monday, WEEK_DAYS.length);
-  // HU-002-4: si la semana en curso aún no se guardó, se guarda con los días de antes.
-  await ensureWeek(user, monday, deps);
-  await deps.users.updateProfile(user.id, { availableDays: days });
-  await saveHabit(user, days, deps);
-  const updated = { ...user, profile: { ...user.profile, availableDays: days } };
-  const plan = await regenerateWeek(updated, nextMonday, deps);
+  const { plan, nextMonday } = await applyTrainingDays(user, days, deps);
   const training = (plan?.days ?? []).filter((d) => d.session !== null).map((d) => d.date);
-
-  await deps.events.emit(
-    'plan_days_changed',
-    { userId: user.id, timezone: user.timezone },
-    { previousDays: previous.length, days: days.length, trainingDays: training.length },
-  );
   const confirmation: Reply = {
     text: renderTemplate('AJ-05', {
-      fecha: `${nameOf(nextMonday)} ${Number(nextMonday.slice(-2))}`,
+      fecha: mondayLabel(nextMonday),
       dias: joinSpanish(training.map(nameOf)),
     }),
     buttons: [],

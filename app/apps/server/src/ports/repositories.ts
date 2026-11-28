@@ -8,15 +8,20 @@ import type {
   GoalMetric,
   GoalType,
   Intensity,
+  Load,
   LocalDate,
   LocalTime,
   OnboardingStep,
+  PlanSource,
   PlannedSession,
+  RoutineDay,
+  RoutineDayDraft,
   PlayerState,
   SessionProgress,
   SessionTemplate,
   SessionVariant,
   TrainingPlace,
+  TrainingRoutine,
   WeeklyPlan,
   Weekday,
   WeeklyQuest,
@@ -60,8 +65,37 @@ export interface UserRecord {
     /** Toques y respuestas escritas durante el onboarding (SC-001-1). */
     readonly interactions: number;
     readonly completedAt: Date | null;
+    /** Rutina propia en curso (SPEC-010 §7.1); se borra al guardarla. */
+    readonly routineDraft?: RoutineDraft | null;
   };
+  /** Cambio de la rutina desde `/ajustes` en curso (T-115); se borra al guardarlo. */
+  readonly routineEdit?: RoutineEdit | null;
   readonly createdAt: Date;
+}
+
+/** RN-RUT-012: la rutina en curso, ya interpretada; el texto que escribió no se guarda. */
+export interface RoutineDraft {
+  /** Días confirmados, en el orden de la semana. */
+  readonly days: readonly RoutineDay[];
+  /** Día interpretado al que le falta un patrón, una unidad o la confirmación. */
+  readonly pending: RoutineDayDraft | null;
+  /** Ejercicio del día pendiente que espera la etiqueta de su unidad (RT-11). */
+  readonly unitLabelFor: number | null;
+  /** Mensajes escritos para el día en curso (`routine_day_saved`, SPEC-010 §8.5). */
+  readonly attempts?: number;
+}
+
+/** Cambio de la rutina desde `/ajustes` (T-115, SPEC-010 HU-010-6 y HU-010-7). */
+export interface RoutineEdit {
+  /** Reescribir un día, cambiar los días o pasar a la rutina propia. */
+  readonly kind: 'day' | 'days' | 'own';
+  /** Días que se escriben en este cambio, en orden. */
+  readonly toWrite: readonly Weekday[];
+  /** Días de la rutina vigente; siguen los que están en `weekdays` y no se reescriben. */
+  readonly keep: readonly RoutineDay[];
+  /** Días de entreno de la rutina nueva. */
+  readonly weekdays: readonly Weekday[];
+  readonly draft: RoutineDraft;
 }
 
 export type TimeSlot = 'morning' | 'midday' | 'afternoon' | 'evening';
@@ -76,6 +110,8 @@ export interface UserProfile {
   readonly homeEquipment: readonly string[];
   /** Opcional y solo con autorización `body_measurements` (RN-OBJ-005, RN-DAT-001). */
   readonly heightCm: number | null;
+  /** RN-RUT-001: rutina propia o plan generado; los usuarios de antes de SPEC-010, `generated`. */
+  readonly planSource: PlanSource;
 }
 
 export const EMPTY_PROFILE: UserProfile = {
@@ -87,6 +123,7 @@ export const EMPTY_PROFILE: UserProfile = {
   sessionMinutes: null,
   homeEquipment: [],
   heightCm: null,
+  planSource: 'generated',
 };
 
 export interface UsersRepository {
@@ -107,6 +144,10 @@ export interface UsersRepository {
   listActive(): Promise<UserRecord[]>;
   /** "Empezar de nuevo" (SPEC-001 §8): borra lo declarado y vuelve a `step`. */
   restartOnboarding(userId: string, step: OnboardingStep): Promise<void>;
+  /** Guarda (o borra con `null`) la rutina en curso del inicio (SPEC-010 §7.1). */
+  setRoutineDraft(userId: string, draft: RoutineDraft | null): Promise<void>;
+  /** Guarda (o borra con `null`) el cambio de la rutina en curso desde `/ajustes`. */
+  setRoutineEdit(userId: string, edit: RoutineEdit | null): Promise<void>;
 }
 
 export interface BodyMeasurementsRepository {
@@ -333,7 +374,10 @@ export interface SetEntryRecord {
   readonly exerciseCode: string;
   readonly setIndex: number;
   readonly reps: number;
+  /** Solo en kg; 0 si la carga va en otra unidad (RN-RUT-013). */
   readonly loadKg: number;
+  /** RN-RUT-013: la carga en lb o en una unidad libre; sin ella, la serie es en kg. */
+  readonly load?: Load;
   readonly edited: boolean;
   readonly confirmedAt: Date;
 }
@@ -433,6 +477,8 @@ export interface WorkoutSessionRecord {
   readonly date: LocalDate;
   readonly plannedSessionId: string;
   readonly template: SessionTemplate;
+  /** RN-RUT-002: nombre de la sesión de la rutina propia (`null` si no tiene). */
+  readonly name?: string | null;
   readonly variant: SessionVariant;
   readonly status: WorkoutStatus;
   readonly startedAt: Date;
@@ -593,11 +639,37 @@ export interface PlansRepository {
   discardWeek(userId: string, weekStart: LocalDate): Promise<void>;
 }
 
+/** Versión guardada de la rutina propia (`training_routines`, SPEC-010 §8.3). */
+export interface StoredRoutine {
+  readonly version: number;
+  /** Lunes desde el que aplica (RN-RUT-001, RN-RUT-011). */
+  readonly activeFrom: LocalDate;
+  /** RN-RUT-012: la rutina interpretada; el texto que escribió no se guarda. */
+  readonly routine: TrainingRoutine;
+  readonly createdAt: Date;
+  /** Cuándo la reemplazó una versión nueva; `null` en la última (RN-RUT-003). */
+  readonly replacedAt: Date | null;
+}
+
+export interface RoutinesRepository {
+  /** RN-RUT-003: guarda una versión nueva y cierra la anterior con `replacedAt`; no borra nada. */
+  save(
+    userId: string,
+    routine: TrainingRoutine,
+    activeFrom: LocalDate,
+    now: Date,
+  ): Promise<StoredRoutine>;
+  /** RN-RUT-001: la versión de la semana de `weekStart`, la última con `activeFrom` ≤ ese lunes. */
+  activeFor(userId: string, weekStart: LocalDate): Promise<StoredRoutine | null>;
+}
+
 export interface ExerciseSet {
   readonly sessionId: string;
   readonly setIndex: number;
   readonly reps: number;
   readonly loadKg: number;
+  /** RN-RUT-013: la carga en lb o en una unidad libre (ver `SetEntryRecord`). */
+  readonly load?: Load;
   readonly edited: boolean;
   readonly confirmedAt: Date;
 }
@@ -607,13 +679,18 @@ export interface PersonalRecordsRepository {
   record(input: {
     userId: string;
     exerciseCode: string;
-    type: 'e1rm' | 'reps';
+    /** RN-RUT-014: `load` cuando sube el valor de una unidad libre. */
+    type: 'e1rm' | 'reps' | 'load';
     value: number;
     date: LocalDate;
     setKey: string;
     /** HU-006-3: carga y repeticiones de la serie, para la bitácora (T-081). */
     loadKg: number;
     reps: number;
+    /** RN-RUT-013: la carga en lb o en una unidad libre. */
+    load?: Load;
+    /** RN-RUT-005: nombre del ejercicio propio, para la bitácora. */
+    customName?: string;
   }): Promise<{ inserted: boolean }>;
   count(userId: string): Promise<number>;
   /** HU-006-3: récords del usuario, del más viejo al más reciente. */
@@ -628,6 +705,9 @@ export interface PersonalRecordEntry {
   readonly date: LocalDate;
   readonly loadKg: number | null;
   readonly reps: number | null;
+  /** RN-RUT-013: la carga en lb o en una unidad libre. */
+  readonly load?: Load;
+  readonly customName?: string;
 }
 
 /** Logro de la bitácora (RN-GAM-011). */

@@ -3,9 +3,9 @@ titulo: Catálogo base de ejercicios y equivalencias gym / casa / exprés
 tipo: sdd-contenido
 hito: H3
 estado: borrador
-version: 0.3.0
+version: 0.4.1
 creado: 2026-10-18
-actualizado: 2026-10-19
+actualizado: 2026-11-27
 deriva_de: [constancia-en-cualquier-lugar, fundamentos-de-entrenamiento]
 fuentes: [F53]
 relacionados: [spec-002-plan-y-sesion-del-dia, parametros, reglas-de-negocio]
@@ -87,6 +87,8 @@ Derivada de los nombres de las divisiones de P-014 (torso, pierna, empuje, tiró
 | Tirón | `PULL` | `PULL_H` · `PULL_V` · `ARMS` |
 | Pierna (PPL) | `LEGS` | `SQUAT` · `HINGE` · `SINGLE_LEG` · `CORE` |
 
+La sesión de la rutina propia (`CUSTOM`, [[spec-010-rutina-propia]]) no sale de esta tabla: lleva el nombre que escribe el usuario y sus ejercicios. Si no escribe un nombre, se muestra como «tu rutina».
+
 ## 6. Equipamiento de casa que se pregunta en el onboarding
 
 Opciones que el usuario marca en el paso de equipamiento ([[spec-001-onboarding-y-objetivo]] HU-001-3). Cada una coincide con el equipo de al menos un ejercicio de casa de §2, que el generador compara por la raíz de la palabra. Sin nada marcado, la versión B usa los ejercicios con peso corporal y las compensaciones de §3.
@@ -100,3 +102,37 @@ Opciones que el usuario marca en el paso de equipamiento ([[spec-001-onboarding-
 | Banco |
 | Silla firme |
 | Mesa estable |
+
+## 7. Alias de nombres (SPEC-010)
+
+Otros nombres con que el usuario escribe un ejercicio en su rutina propia (RN-RUT-005). Solo se incluyen sinónimos del mismo ejercicio: un nombre genérico que puede ser otra variante ("sentadilla", "press militar", "curl de bíceps") no es alias, y el bot lo trata como ejercicio propio. Mayúsculas y tildes no importan.
+
+| Código | Alias |
+|---|---|
+| `LEG_PRESS` | prensa · leg press |
+| `SQ_GOBLET` | goblet squat |
+| `SQ_BW` | sentadilla sin peso · sentadilla al aire |
+| `RDL_BB` | peso muerto rumano · rdl |
+| `RDL_DB` | rdl con mancuernas |
+| `SL_RDL` | peso muerto unilateral |
+| `GLUTE_BRIDGE` | puente de glúteos · puente glúteo |
+| `LEG_CURL` | curl femoral · leg curl |
+| `DB_BENCH` | press con mancuernas · press plano con mancuernas · press de banca con mancuernas |
+| `BENCH_BB` | press de banca · press banca · press plano · bench press |
+| `PUSHUP` | flexiones · lagartijas · push ups |
+| `OHP_DB` | press de hombro con mancuernas · press de hombros con mancuernas |
+| `PIKE_PUSHUP` | pike push up |
+| `ROW_CABLE` | remo sentado · remo en polea |
+| `ROW_DB` | remo con mancuerna · remo a una mano |
+| `ROW_BAND` | remo con banda elástica |
+| `ROW_INVERTED` | remo invertido |
+| `LAT_PULLDOWN` | jalón · jalón en polea alta · lat pulldown |
+| `PULLUP` | dominadas · dominadas asistidas · pull ups |
+| `BAND_PULLDOWN` | jalón con banda elástica |
+| `LUNGE_DB` | zancadas con mancuerna |
+| `SQ_BULGARIAN` | búlgara · split squat búlgaro |
+| `REVERSE_LUNGE` | zancada atrás · zancada inversa |
+| `PLANK` | plancha · plancha lateral |
+| `CURL_DB` | curl con mancuernas · curl de bíceps con mancuerna |
+| `TRI_CABLE` | tríceps en polea · pushdown · jalón de tríceps |
+| `DIPS_CHAIR` | fondos en banco |

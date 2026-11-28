@@ -18,6 +18,7 @@ import type {
   GoalsRepository,
   MessageStatsRepository,
   PlansRepository,
+  RoutinesRepository,
   UserRecord,
   WeekRecord,
   WeeksRepository,
@@ -34,6 +35,7 @@ import type {
 export interface CloseWeekDeps extends XpDeps {
   days: DaysRepository;
   plans: PlansRepository;
+  routines: RoutinesRepository;
   workouts: WorkoutSessionsRepository;
   weeks: WeeksRepository;
   /** RN-MSJ-013: la semana que toca una `/pausa` no se evalúa. */

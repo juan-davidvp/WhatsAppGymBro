@@ -55,6 +55,7 @@ describe('T-003 · plantillas de mensajes', () => {
     /^## 3\./,
     /^### 3\.1/,
     /^### 3\.2/,
+    /^### 3\.3/,
     /^## 4\./,
   ];
   const vaultTemplates = headings.flatMap((heading) => {

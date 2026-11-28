@@ -40,6 +40,7 @@ import {
   messageStatsRepository,
   outboxRepository,
 } from '../adapters/mongo/messaging-repositories.js';
+import { routinesRepository } from '../adapters/mongo/routines-repository.js';
 import { createBot } from './create-bot.js';
 
 /** T-021 · la cadena completa del bot con los repositorios MongoDB reales. */
@@ -81,6 +82,7 @@ function realBot() {
       habits: trainingHabitsRepository(db),
       goals: goalsRepository(db),
       plans: plansRepository(db),
+      routines: routinesRepository(db),
       setEntries: setEntriesRepository(db),
       days: daysRepository(db),
       streaks: streakStatesRepository(db),

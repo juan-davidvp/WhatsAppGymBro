@@ -1,6 +1,7 @@
 import { PARAMETERS } from '../config/parameters.js';
 import { proposeWeightGoal, validateWeightGoal, type GoalType } from '../goals/goals.js';
 import type { ExperienceLevel } from '../plan/plan.js';
+import type { PlanSource } from '../routine/routine-plan.js';
 
 /**
  * Onboarding (SPEC-001, flujos-de-usuario F1): orden de los pasos y qué paso
@@ -13,12 +14,14 @@ export const ONBOARDING_STEPS = [
   'privacy',
   'age',
   'goal',
+  'plan_source',
   'level',
   'days',
   'time',
   'place',
   'minutes',
   'equipment',
+  'routine_day',
   'pre_activity_screening',
   'food_body_screening',
   'weight',
@@ -54,6 +57,8 @@ export interface OnboardingContext {
   readonly heightCm: number | null;
   /** RN-SEG-003: en modo sin números no se pide peso ni se propone meta de peso. */
   readonly numberFreeMode: boolean;
+  /** RN-RUT-001: rutina propia o plan generado (`generated` hasta que lo elija). */
+  readonly planSource: PlanSource;
 }
 
 /**
@@ -82,6 +87,13 @@ export function stepApplies(step: OnboardingStep, context: OnboardingContext): b
     // HU-009-1: sin autorización el objetivo es `consistency` (ser constante), sin preguntar.
     case 'goal':
       return context.consentGiven !== false;
+    // RN-RUT-001 (SPEC-010 §7.1): con rutina propia no se preguntan nivel ni minutos.
+    case 'level':
+    case 'minutes':
+      return context.planSource !== 'own';
+    // HU-010-2: la rutina de cada día, solo con rutina propia.
+    case 'routine_day':
+      return context.planSource === 'own';
     // Equipamiento de casa: solo si entrena en casa (versión B, RN-PLAN-003).
     case 'equipment':
       return context.place === 'home' || context.place === 'both';

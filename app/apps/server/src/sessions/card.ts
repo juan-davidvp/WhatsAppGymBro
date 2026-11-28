@@ -1,5 +1,11 @@
-import { EXERCISES, SESSION_NAMES, renderTemplate, templateById } from '@gymbro/content';
-import { PARAMETERS, plannedSetCount } from '@gymbro/domain';
+import { EXERCISES, renderTemplate, sessionName, templateById } from '@gymbro/content';
+import {
+  PARAMETERS,
+  loadUnitLabel,
+  plannedSetCount,
+  type Load,
+  type LoadUnit,
+} from '@gymbro/domain';
 import type { CallbackAction } from '../bot/callback-data.js';
 import { button, type Button, type Reply } from '../onboarding/replies.js';
 import type { WorkoutSessionRecord } from '../ports/repositories.js';
@@ -28,6 +34,14 @@ export function exerciseName(code: string): string {
   return EXERCISES.find((e) => e.code === code)?.name ?? code;
 }
 
+/** RN-RUT-005: el nombre propio del ejercicio (rutina propia) o el del catálogo. */
+export function exerciseLabel(exercise: {
+  readonly exerciseCode: string;
+  readonly customName?: string;
+}): string {
+  return exercise.customName ?? exerciseName(exercise.exerciseCode);
+}
+
 /** ¿El ejercicio usa equipo? Sin equipo ("Ninguno") es peso corporal. */
 export function usesEquipment(code: string): boolean {
   return (EXERCISES.find((e) => e.code === code)?.equipment ?? 'Ninguno') !== 'Ninguno';
@@ -36,6 +50,18 @@ export function usesEquipment(code: string): boolean {
 /** "42,5 kg" (también "0 kg" si usa equipo y aún no tiene carga) o "peso corporal". */
 export function formatLoad(loadKg: number, withEquipment: boolean): string {
   return withEquipment || loadKg > 0 ? `${String(loadKg).replace('.', ',')} kg` : 'peso corporal';
+}
+
+/** RN-RUT-013: la carga con su unidad: "42,5 kg", "135 lb" o "10 barras"; nunca pasa a kg. */
+export function formatLoadValue(load: Load, withEquipment: boolean): string {
+  if (load.unit.kind === 'kg') return formatLoad(load.value, withEquipment);
+  return `${String(load.value).replace('.', ',')} ${loadUnitLabel(load.unit)}`;
+}
+
+/** [−kg] [+kg] pasan a [−lb] [+lb] o [−barras] [+barras] con la unidad del ejercicio. */
+function withUnitLabel(label: string, unit: LoadUnit | undefined): string {
+  if (!unit || (label !== '−kg' && label !== '+kg')) return label;
+  return label.replace('kg', loadUnitLabel(unit));
 }
 
 function sessionButton(session: WorkoutSessionRecord, label: string, operation: string): Button {
@@ -62,19 +88,23 @@ export function renderCard(session: WorkoutSessionRecord, now: Date, edit = fals
   if (!progress.cursor) {
     const [finish] = templateById('SC-02').buttons;
     return {
-      text: renderTemplate('SC-02', { hechas: done, sesion: SESSION_NAMES[session.template] }),
+      text: renderTemplate('SC-02', { hechas: done, sesion: sessionName(session) }),
       buttons: [...undo, sessionButton(session, finish ?? '', 'finish')],
       edit,
     };
   }
 
   const exercise = progress.exercises[progress.cursor.exercise];
-  const hasLoad = usesEquipment(exercise?.exerciseCode ?? '') || progress.pending.loadKg > 0;
+  const unit = exercise?.loadUnit;
+  const hasLoad =
+    unit !== undefined ||
+    usesEquipment(exercise?.exerciseCode ?? '') ||
+    progress.pending.loadKg > 0;
   const labels = templateById('SC-01').buttons.filter(
     (label) => hasLoad || (label !== '−kg' && label !== '+kg'),
   );
   const cardButtons = labels.map((label) =>
-    sessionButton(session, label, OPERATION_BY_LABEL[label] ?? ''),
+    sessionButton(session, withUnitLabel(label, unit), OPERATION_BY_LABEL[label] ?? ''),
   );
   const [doneButton, ...rest] = cardButtons;
   const asPlanned = done === 0 ? [sessionButton(session, AS_PLANNED_LABEL, 'asis')] : [];
@@ -82,11 +112,14 @@ export function renderCard(session: WorkoutSessionRecord, now: Date, edit = fals
   const others = rest.slice(hasLoad ? 4 : 2);
   return {
     text: renderTemplate('SC-01', {
-      ejercicio: exerciseName(exercise?.exerciseCode ?? ''),
+      ejercicio: exercise ? exerciseLabel(exercise) : '',
       serie: progress.cursor.set + 1,
       series: exercise?.sets ?? 0,
       reps: progress.pending.reps,
-      carga: formatLoad(progress.pending.loadKg, hasLoad),
+      carga: formatLoadValue(
+        { value: progress.pending.loadKg, unit: unit ?? { kind: 'kg' } },
+        hasLoad,
+      ),
       hechas: done,
       total: plannedSetCount(progress),
     }),

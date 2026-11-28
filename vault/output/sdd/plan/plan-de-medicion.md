@@ -3,12 +3,12 @@ titulo: Plan de medición — eventos, métricas e hipótesis
 tipo: sdd-plan
 hito: H3
 estado: borrador
-version: 0.1.0
+version: 0.2.0
 creado: 2026-10-18
-actualizado: 2026-10-18
+actualizado: 2026-11-28
 deriva_de: [propuesta-de-valor, estrategia-anti-novedad, proactividad-sin-spam, registro-sin-friccion]
 fuentes: [F14, F43]
-relacionados: [modelo-de-datos, estrategia-de-pruebas, spec-000-vision-fase-0]
+relacionados: [modelo-de-datos, estrategia-de-pruebas, spec-000-vision-fase-0, spec-010-rutina-propia]
 ---
 
 # Plan de medición
@@ -27,6 +27,7 @@ relacionados: [modelo-de-datos, estrategia-de-pruebas, spec-000-vision-fase-0]
 |---|---|
 | Onboarding (SPEC-001) | `onboarding_started` · `onboarding_step_completed` · `consent_given` · `consent_declined` · `age_gate_failed` · `screening_completed` · `goal_set` · `goal_adjusted` · `habit_declared` · `onboarding_completed` |
 | Plan (SPEC-002) | `plan_generated` · `plan_viewed` · `session_variant_chosen` · `cant_today_selected` · `session_rescheduled` · `plan_days_changed` |
+| Rutina propia (SPEC-010) | `plan_source_chosen` · `routine_day_saved` · `routine_parse_failed` · `routine_saved` |
 | Entreno (SPEC-003) | `session_started` · `set_confirmed` · `set_undone` · `session_logged_as_planned` · `session_completed` · `session_partial` · `pr_detected` · `progression_suggested` · `plateau_detected` · `pain_flagged` |
 | Nutrición (SPEC-004) | `meal_logged` · `favorite_meal_saved` · `meal_repeated` · `photo_estimate_requested` · `photo_estimate_confirmed` · `nutrition_half_completed` |
 | Día y juego (SPEC-005) | `day_closed` · `streak_extended` · `freeze_earned` · `freeze_used` · `streak_reset` · `streak_repair_offered` · `streak_repaired` · `xp_awarded` · `level_up` · `week_closed` · `quest_generated` · `quest_completed` · `achievement_unlocked` · `season_started` · `season_closed` |
@@ -34,6 +35,8 @@ relacionados: [modelo-de-datos, estrategia-de-pruebas, spec-000-vision-fase-0]
 | Mensajes (SPEC-007) | `message_scheduled` · `message_suppressed` · `message_sent` · `message_actioned` · `message_ignored` · `backoff_applied` · `inactivity_pause_started` · `reactivation_sent` · `pause_set` · `message_settings_changed` · `bot_blocked` |
 | Integraciones (SPEC-008) | `export_requested` · `export_delivered` · `ingestion_token_created` · `ingestion_received` · `ingestion_rejected` · `ingestion_token_revoked` |
 | Seguridad (SPEC-009) | `number_free_mode_enabled` · `risk_signal_detected` · `care_response_sent` · `overuse_signal` · `deletion_requested` · `deletion_completed` |
+
+> Rutina propia: las propiedades están en [[spec-010-rutina-propia]] §8.5, y `plan_generated` suma `source` (`own`·`generated`). Ningún evento lleva nombres de ejercicios ni el texto de la rutina; un ejercicio propio va como `CUSTOM` en `pr_detected`.
 
 ## 3. Métricas
 

@@ -122,6 +122,34 @@ export const PARAMETERS = {
     /** P-091 · RN-ENT-003 · [V] · series que quita [Semana suave] a ese ejercicio la semana siguiente */
     deloadSetReduction: 1,
   },
+  routine: {
+    /** P-103 · RN-RUT-004 · [supuesto] · ejercicios por día de la rutina propia */
+    exercisesPerSession: { min: 1, max: 12 },
+    /** P-104 · RN-RUT-004 · [supuesto] · series por ejercicio */
+    setsRange: { min: 1, max: 10 },
+    /** P-105 · RN-RUT-004 · [supuesto] · repeticiones por serie */
+    repsRange: { min: 1, max: 50 },
+    /** P-106 · RN-RUT-013 · [supuesto] · carga máxima por unidad */
+    maxLoad: { kg: 500, lb: 1100, custom: 100 },
+    /** P-107 · RN-RUT-004 · [supuesto] · segundos de descanso */
+    restSecondsRange: { min: 15, max: 600 },
+    /** P-108 · RN-RUT-002 · [supuesto] · caracteres del nombre de la sesión */
+    sessionNameMaxChars: 24,
+    /** P-109 · RN-RUT-005 · [supuesto] · caracteres del nombre de un ejercicio */
+    exerciseNameChars: { min: 2, max: 40 },
+    /** P-110 · RN-RUT-013 · [supuesto] · letras de una unidad libre */
+    customUnitMaxChars: 12,
+    /** P-111 · RN-RUT-005 · [supuesto] · ejercicios propios por usuario */
+    customExercisesMax: 60,
+    /** P-112 · RN-RUT-004 · [supuesto] · caracteres del mensaje de un día */
+    messageMaxChars: 1500,
+    /** P-113 · RN-RUT-007 · [V] · lb que sube la progresión doble en libras */
+    lbIncrements: { upperBody: 5, lowerBody: 10 },
+    /** P-114 · RN-RUT-007, RN-RUT-013 · [supuesto] · posiciones que sube (y paso de la tarjeta) en una unidad libre */
+    customUnitIncrement: 1,
+    /** P-115 · RN-RUT-013 · [V] · lb del paso [−lb] [+lb] de la tarjeta */
+    lbStep: 5,
+  },
   nutrition: {
     /** P-026 · RN-NUT-002 · [V] · g por kg y día */
     proteinGPerKg: 1.6,

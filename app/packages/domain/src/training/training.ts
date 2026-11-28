@@ -55,6 +55,19 @@ export function logSessionAsPlanned(sets: readonly PlannedSet[]): LoggedSet[] {
   return sets.map(confirmSet);
 }
 
+/** RN-ENT-002: ¿las últimas P-019 sesiones llegaron todas al tope del rango? */
+export function reachedTopOfRange(
+  recentSessions: readonly (readonly { readonly reps: number }[])[],
+  repRange: { readonly max: number },
+): boolean {
+  const needed = PARAMETERS.training.sessionsAtTopToProgress;
+  const last = recentSessions.slice(-needed);
+  return (
+    last.length === needed &&
+    last.every((sets) => sets.length > 0 && sets.every((set) => set.reps >= repRange.max))
+  );
+}
+
 export type ProgressionSuggestion =
   | { readonly type: 'keep' }
   | { readonly type: 'increase_load'; readonly loadKg: number }
@@ -73,12 +86,7 @@ export function suggestProgression(input: {
   readonly variant: SessionVariant;
   readonly currentLoadKg: number;
 }): ProgressionSuggestion {
-  const needed = PARAMETERS.training.sessionsAtTopToProgress;
-  const last = input.recentSessions.slice(-needed);
-  const allAtTop =
-    last.length === needed &&
-    last.every((sets) => sets.length > 0 && sets.every((set) => set.reps >= input.repRange.max));
-  if (!allAtTop) return { type: 'keep' };
+  if (!reachedTopOfRange(input.recentSessions, input.repRange)) return { type: 'keep' };
   if (input.variant !== 'GYM') return { type: 'harder_variant_or_more_reps' };
   const increment =
     BODY_REGION_BY_PATTERN[input.pattern] === 'lower'

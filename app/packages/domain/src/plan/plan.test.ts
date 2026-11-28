@@ -507,7 +507,7 @@ describe('RN-PLAN-010 · cada ejercicio A tiene equivalentes B y C del mismo pat
           }
           // B se recorta por tiempo igual que A, pero nunca tiene patrones que A no tenga.
           const allowed = new Set([
-            ...SESSION_PATTERNS[s.template],
+            ...(s.template === 'CUSTOM' ? [] : SESSION_PATTERNS[s.template]),
             ...EXCEPTIONS.flatMap((x) => (x.compensatedBy ? [x.compensatedBy] : [])),
           ]);
           for (const p of home) expect(allowed.has(p)).toBe(true);

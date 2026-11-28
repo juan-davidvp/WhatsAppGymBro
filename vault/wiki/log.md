@@ -886,3 +886,82 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 - **Ruta nueva:** [[guia-despliegue-railway]] §4.1 explica `railway up` desde `app/`, que sube el código y Railway construye con el `Dockerfile` (`F110`).
 - **`app/.railwayignore`:** deja fuera el `.env` local, `infra/` y las pruebas al subir.
 - **No se usa una imagen de Docker Hub:** con Trial o Hobby tendría que ser pública (`F109`) y dejaría el código a la vista.
+
+## [2026-11-27] decision | Rutina propia del usuario (ADR-019) y constitución 1.1.0
+- **Decisiones del PO:** las dos fuentes del plan conviven y la rutina propia va por defecto; se escribe en texto con formato fijo, sin IA; el bot sugiere carga y avisa del estancamiento sin cambiar la rutina; con el tamizaje positivo se permite con un aviso de cuidado.
+- **Constitución 1.1.0 (MENOR):** la descripción del producto incluye la rutina propia y el principio IV suma la ruta de texto de la rutina. No se elimina ni se redefine ningún principio.
+- **Reglas:** RN-RUT-001 a RN-RUT-012 nuevas; RN-SEG-002 remite a RN-RUT-009. RN-RUT-006 y RN-RUT-011 quedan como `[supuesto]` y RN-RUT-009 como `[VALIDAR-PROFESIONAL]`.
+
+## [2026-11-27] crear | SPEC-010 rutina propia
+- [[spec-010-rutina-propia]]: auditoría de impacto, historias, reglas, formato de entrada, tipos de salida, datos, mensajes y eventos propuestos.
+- La rutina propia produce el mismo plan semanal que el generador, así que día que cuenta, juego, progreso, récords y mensajes no cambian.
+- Tareas T-110 a T-116 en el hito M11. Los parámetros, plantillas y eventos se registran con su tarea para no desalinear la bóveda del código.
+
+## [2026-11-27] decision | SPEC-010 v0.2.0: unidades de carga
+- **Aclaración del PO sobre HU-010-2:** muchas máquinas tienen barras o placas numeradas sin peso marcado. La carga acepta kg, g, lb y unidades libres (barras, placas, nivel), y 11 barras cuenta como más que 10.
+- **Reglas:** RN-RUT-013 (unidades) y RN-RUT-014 (comparación solo dentro de la misma unidad; e1RM solo en kg o lb). RN-RUT-002 y RN-RUT-007 se ajustan.
+- **Impacto:** la carga deja de ser siempre `loadKg`, así que series, récords, bitácora, tarjeta y exportación cambian cómo guardan, comparan y muestran la carga (T-117). Las pantallas y los flujos no cambian, y las series anteriores se leen como kg.
+
+## [2026-11-27] decision | SPEC-010 v0.3.0: carga sin unidad
+- **PO:** si una carga se escribe sin unidad, el bot pregunta la unidad con botones ([kg] [lb] [Barras] [Placas] [Otra]) en lugar de asumir kg. RN-RUT-013 deja de ser supuesto en ese punto; textos RT-10 y RT-11 propuestos en [[spec-010-rutina-propia]] §8.4.
+
+## [2026-11-27] implementar | T-110 analizador de la rutina propia
+- **Dominio** (`packages/domain/src/routine/routine.ts`, sin E/S ni IA): `parseRoutineDay` con errores por línea, unidades de carga, ejercicios propios con código estable, borrador que espera patrón o unidad, `validateRoutine` y `formatRoutineLine`.
+- **Reglas cubiertas:** RN-RUT-004, RN-RUT-005, RN-RUT-010 y RN-RUT-013, más los seis escenarios de HU-010-2. SC-010-2 se prueba con fast-check: una línea canónica se lee de vuelta igual.
+- **Bóveda:** P-103 a P-112 `[supuesto]` en [[parametros]]; alias de nombres en [[catalogo-de-ejercicios-base]] §7 (v0.4.0), solo sinónimos del mismo ejercicio. Contenido: `EXERCISE_ALIASES` y `ROUTINE_CATALOG`, con prueba de sincronización y de que ningún alias choca.
+- **Ajuste de la spec (v0.3.1):** el analizador devuelve un borrador que se completa con `withPattern` y `withUnit`; se suman los códigos `extra_text` y `message_too_long`. El detector de alertas (RN-SEG-007) corre antes, en el adaptador (T-113).
+
+## [2026-11-27] implementar | T-111 plan de la semana desde la rutina propia
+- **Dominio** (`packages/domain/src/routine/routine-plan.ts`, puro): `planFromRoutine` devuelve el mismo `WeeklyPlan` que el generador. Los días de la rutina son de entreno y los demás de descanso; cada sesión es `CUSTOM` con su nombre. Gym es la rutina tal cual; casa y exprés salen del catálogo por patrón y equipamiento (RN-PLAN-010), sin filtro de nivel. Intensidad normal y sin rotación (RN-RUT-009). `plannedLoad` lee la carga con su unidad.
+- **Plan** (`plan.ts`): `SessionTemplate` suma `CUSTOM` (las 8 generadas quedan en `GeneratedSessionTemplate`); `PlannedSession.name`, `PlannedExercise.load` y `PlannedExercise.customName` son opcionales, así que los planes guardados no cambian. Casa y exprés se exponen como `homeExerciseFor` y `expressVersionFor`; `generateWeeklyPlan` da el mismo resultado.
+- **Reglas cubiertas:** RN-RUT-002, RN-RUT-003, RN-RUT-006, RN-RUT-009, RN-RUT-010 y RN-RUT-013, más los dos escenarios de HU-010-4. SC-010-3 con fast-check: la rutina congelada no cambia y la versión gym la refleja; también se comprueba que ninguna unidad libre ni libra pasa a `loadKg`.
+- **Bóveda:** [[spec-010-rutina-propia]] v0.4.0 (§8.1 suma `goal` y `plannedLoad`; §8.2 detalla casa, exprés, `load`, `loadKg` hasta T-117 y `customName`; §10 suma el día sin exprés). [[catalogo-de-ejercicios-base]] v0.4.1: la sesión `CUSTOM` sin nombre se muestra como «tu rutina», texto nuevo para revisión del PO.
+
+## [2026-11-27] implementar | T-112 rutina guardada y fuente del plan
+- **Datos:** colección `training_routines` (`apps/server/src/adapters/mongo/routines-repository.ts`) con versiones: cada guardado crea la siguiente y cierra la anterior con `replacedAt`, sin borrar nada (RN-RUT-003). Una semana usa la última versión con `activeFrom` ≤ su lunes (RN-RUT-001, RN-RUT-011). `users.profile.planSource` vale `generated` si falta, así que los usuarios actuales no cambian. `planned_sessions` guarda `name` solo en las sesiones de la rutina propia.
+- **Plan** (`plans/weekly-plan.ts`): `ensureWeek` y `plannedWeekDays` arman la semana con `planFromRoutine` cuando la fuente es `own` y hay una versión que aplica; si no, con el generador, como antes. La semana ya guardada no cambia. La rutina propia no recibe las estrategias de estancamiento (RN-ENT-003). Hasta T-117, la última carga registrada (en kg) solo se precarga en los ejercicios que la rutina escribe en kg o sin carga.
+- **Privacidad:** `/exportar` y el borrado total recorren todas las colecciones del esquema, así que incluyen `training_routines` (RN-RUT-012, RN-DAT-003). No se guarda el texto que escribió el usuario.
+- **Reglas cubiertas:** RN-RUT-001, RN-RUT-002, RN-RUT-003, RN-RUT-011, RN-RUT-012 y RN-RUT-013, con pruebas en memoria (`plans/routine-source.test.ts`) y contra MongoDB 8.0 (`adapters/mongo/routines-repository.test.ts`).
+- **Bóveda:** [[modelo-de-datos]] v0.10.0 (`training_routines`, `profile.planSource`, campos nuevos de `planned_sessions`); [[spec-010-rutina-propia]] §8.3 ajustada.
+
+## [2026-11-27] implementar | T-113 inicio con la rutina propia
+- **Flujo** (`apps/server/src/onboarding/routine-steps.ts`): pasos nuevos `plan_source` (RT-01, la rutina propia primero) y `routine_day` (un mensaje por día marcado). El texto pasa antes por el detector de alertas; luego RT-04 si una línea falla, RT-05 para el patrón de un ejercicio propio, RT-10 y RT-11 para una carga sin unidad y RT-03 para confirmar o reescribir. Al confirmar el último día se guarda la rutina desde el lunes de la semana en curso y se muestra RT-06. Con rutina propia no se preguntan nivel ni minutos, ni aparece ON-12.
+- **Datos:** la rutina en curso se guarda ya interpretada en `users.onboarding.routineDraft` para retomar el inicio, y se borra al guardarla (RN-RUT-012). [[modelo-de-datos]] v0.11.0.
+- **Seguridad:** con el PAR-Q+ positivo o sin hacer, RT-07 reemplaza a TZ-02 y TZ-03 y el plan queda en intensidad normal (RN-RUT-009, `[VALIDAR-PROFESIONAL]`).
+- **Contenido:** RT-01 a RT-07, RT-10 y RT-11 en [[plantillas-de-mensajes]] §3.3 (v0.26.0), con los motivos de RT-04 y los botones de RT-05 y RT-10; textos nuevos para revisión del PO. ON-24 nombra la primera sesión con el nombre que le dio el usuario.
+- **Reglas cubiertas:** RN-RUT-001, RN-RUT-004, RN-RUT-005, RN-RUT-009, RN-RUT-012 y RN-RUT-013, más los escenarios de HU-010-1, HU-010-2 (1, 2, 3 y 6) y HU-010-3, en `onboarding/routine-onboarding.test.ts` y `content/src/routine-texts.test.ts`.
+- **Spec:** [[spec-010-rutina-propia]] v0.5.0. `routine_review` se funde con `routine_day`, y los botones del inicio usan la acción `ob` de su paso (`rt` queda para `/ajustes`).
+
+## [2026-11-27] implementar | T-114 sesión de la rutina propia
+- **Nombres:** la tarjeta, Hoy, el plan, HY-04, SC-02, SC-04 y los mensajes del día usan el nombre de la sesión (`sessionName`) y el de cada ejercicio propio (`exerciseLabel`). `workout_sessions` guarda `name` y la tarjeta conserva `customName`; al cambiar un ejercicio por dolor, el reemplazo no hereda el nombre propio.
+- **Carga sugerida (RN-RUT-007):** `suggestRoutineLoad` sube según la progresión doble con el rango del usuario y en su unidad: P-020 o P-021 en kg, P-113 en lb y P-114 (una posición) en una unidad libre. Hasta T-117 el servidor la aplica solo a los ejercicios en kg, porque las series se registran en kg.
+- **Estancamiento (RN-RUT-008):** con una sesión `CUSTOM`, RT-08 reemplaza a ES-01, sin botones. Se guarda como estrategia `notice` para avisar una sola vez por ejercicio, y no cambia la rutina.
+- **Mover la sesión (RN-RUT-010):** con rutina propia ya no hace falta un nivel; no aplica el límite de días seguidos de los novatos.
+- **Privacidad:** `pr_detected` envía `CUSTOM` en lugar del código de un ejercicio propio, que sale de su nombre (SPEC-010 §8.5).
+- **Pruebas:** `domain/src/routine/routine-progression.test.ts` y `server/src/sessions/routine-session.test.ts` cubren HU-010-4 (1 y 2), HU-010-5 (1, 2 y 4), SC-010-4 (1 toque por serie), RN-RUT-007, RN-RUT-008 y RN-RUT-010.
+- **Bóveda:** RT-08 en [[plantillas-de-mensajes]] §3.3 (v0.27.0); P-113 y P-114 en [[parametros]]; [[modelo-de-datos]] v0.12.0; [[spec-010-rutina-propia]] v0.6.0.
+- **Pendiente para T-117:** la bitácora y la pantalla de progreso aún muestran el código de un ejercicio propio en vez de su nombre, y las cargas en lb o unidades libres se muestran como peso corporal en la tarjeta.
+
+## [2026-11-28] implementar | T-115 [Rutina] en /ajustes
+- **Menú:** AJ-04 suma [Rutina], que abre RT-09. Con rutina propia: [Reescribir un día] (RT-14), [Cambiar días] (la pantalla ON-10 de AJ-04) y [Usar el plan del bot]. Con el plan del bot, solo [Usar mi rutina].
+- **RN-RUT-011:** cada cambio guarda una versión nueva desde el lunes siguiente (RT-12) y rehace la semana siguiente si aún no se usó; la semana en curso queda como estaba, con lo registrado. Al cambiar días se escriben solo los días nuevos y los quitados salen de la rutina; el hábito y `availableDays` siguen a los días.
+- **HU-010-7:** [Usar mi rutina] pide la rutina de cada día marcado. [Usar el plan del bot] pregunta nivel y minutos si faltan (ON-09 y ON-15), arma el plan del bot desde el lunes siguiente (RT-13) y deja la rutina guardada.
+- **Código:** la escritura de cada día pasa a `onboarding/routine-writer.ts`, compartida por el inicio y `/ajustes`; `plans/routine-settings.ts` lleva el menú y sus flujos, y `plans/days-change.ts` el cambio de días que comparten AJ-04 y la rutina propia. El cambio en curso se guarda en `users.routineEdit` ([[modelo-de-datos]] v0.13.0). Acción `rt` en los botones.
+- **Pruebas:** `plans/routine-settings.test.ts` (HU-010-6, HU-010-7 1 y 2, RN-RUT-011 y RN-RUT-004 dentro de `/ajustes`) y `content/src/routine-texts.test.ts`.
+- **Bóveda:** RT-09, RT-12, RT-13, RT-14 y AJ-04 en [[plantillas-de-mensajes]] (v0.28.0), con textos nuevos para revisión del PO; [[spec-010-rutina-propia]] v0.7.0.
+
+## [2026-11-28] implementar | T-117 carga con su unidad en series, récords, bitácora, tarjeta y exportación
+- **Series (RN-RUT-013):** cada serie guarda `loadKg` solo en kg; en lb o en una unidad libre guarda `load` {`value`, `unit`} y deja `loadKg` en 0, así nada que calcule en kg (1RM, progreso, metas) mezcla unidades. Una serie sin `load` (las anteriores) se lee en kg, sin migración. Helpers del dominio: `entryLoad`, `storedLoad` y `loggedLoad`.
+- **Tarjeta:** la carga se muestra con su unidad ("10 barras", "135 lb") y los botones pasan a [−barras] [+barras] o [−lb] [+lb]. El paso es P-115 (5 lb) en libras y P-114 (una posición) en una unidad libre.
+- **Récords (RN-RUT-014):** `detectLoadRecord` compara solo con series de la misma unidad. En kg y lb usa el 1RM estimado. En una unidad libre hay récord si sube el valor con al menos las mismas repeticiones (tipo `load`) o si suben las repeticiones con el mismo valor. PR-01 y la bitácora (BI-04) muestran la carga con su unidad y el nombre del ejercicio propio; el 1RM solo se muestra en kg.
+- **Carga sugerida (RN-RUT-007):** usa la última serie en la unidad de la rutina, así que en barras también sube de 10 a 11 (HU-010-5 · 2).
+- **Exportación:** `series.csv` cambia `carga_kg` por `carga` y `unidad`.
+- **Pruebas:** `domain/src/routine/routine-records.test.ts` (SC-010-5 con fast-check: las series de otra unidad nunca cambian un récord) y casos nuevos en `server/src/sessions/routine-session.test.ts` y `adapters/mongo/routines-repository.test.ts`.
+- **Bóveda:** [[modelo-de-datos]] v0.14.0 (`set_entries.load`, y `personal_records.load`, `customName` y el tipo `load`); P-115 en [[parametros]]; [[plantillas-de-mensajes]] v0.29.0 (`series.csv`); [[spec-010-rutina-propia]] v0.8.0. Evento `pr_detected`: `kind` suma `load`.
+
+## [2026-11-28] implementar | T-116 eventos de la rutina propia (SPEC-010 implementada)
+- **Eventos** ([[plan-de-medicion]] §2, módulo Rutina propia): `plan_source_chosen` (`source`, `origin`), `routine_day_saved` (`exercises`, `customExercises`, `attempts`), `routine_parse_failed` (`errors`, `firstCode`) y `routine_saved` (`trainingDays`, `exercises`, `customExercises`, `origin`). `plan_generated` suma `source`. Todos tienen esquema estricto y ninguno lleva nombres de ejercicios ni texto escrito.
+- **Cambio de nombre:** la propiedad que la spec llamaba `context` pasa a `origin`, porque el esquema de eventos rechaza las claves que contienen `text` (RN-DAT-005). Se corrigió [[spec-010-rutina-propia]] §8.5.
+- **Código:** el núcleo `onboarding/routine-writer.ts` emite los eventos de cada día y cuenta los mensajes escritos (`users.onboarding.routineDraft.attempts`); el inicio y `/ajustes` emiten la fuente elegida y la rutina guardada.
+- **Pruebas:** `events/routine-events.test.ts` recorre el inicio con y sin rutina propia y `/ajustes`, y valida cada evento contra su esquema.
+- **Cierre de SPEC-010:** T-110 a T-117 terminadas; spec en `implementado` (v0.9.1). Siguen abiertas las aclaraciones `[supuesto]` de §13 (ediciones desde el lunes siguiente, versiones Casa y Exprés del catálogo, valores de los límites), la firma profesional de RN-RUT-009 y RT-07 (Q4) y la medición de SC-010-1 en la prueba del fundador.

@@ -1,7 +1,9 @@
 import {
   adjustPending,
   confirmCurrent,
+  loggedLoad,
   skipExercise,
+  storedLoad,
   undoLast,
   type SessionProgress,
 } from '@gymbro/domain';
@@ -76,7 +78,8 @@ export async function answerSessionCard(
       exerciseCode: confirmed.entry.exerciseCode,
       setIndex: confirmed.entry.setIndex,
       reps: confirmed.entry.reps,
-      loadKg: confirmed.entry.loadKg,
+      // RN-RUT-013: en kg, `loadKg`; en lb o barras, `load` con su unidad.
+      ...storedLoad(loggedLoad(confirmed.entry)),
       edited: confirmed.entry.edited,
       confirmedAt: now,
     });

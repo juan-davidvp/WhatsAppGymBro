@@ -3,6 +3,7 @@ import {
   CONSENT_CATEGORIES,
   MESSAGE_PURPOSES,
   ONBOARDING_STEPS,
+  ROUTINE_LINE_ERRORS,
   WEEK_DAYS,
   XP_EVENT_TYPES,
 } from '@gymbro/domain';
@@ -88,6 +89,28 @@ export const EVENT_PROPS_SCHEMAS = {
   plan_generated: z.strictObject({
     trainingDays: z.number().int().nonnegative(),
     intensity: z.enum(['low', 'normal']),
+    /** SPEC-010 §8.5: de dónde salió el plan. */
+    source: z.enum(['own', 'generated']),
+  }),
+  /** SPEC-010 §8.5 (T-116): eventos de la rutina propia; nunca nombres ni texto escrito. */
+  plan_source_chosen: z.strictObject({
+    source: z.enum(['own', 'generated']),
+    origin: z.enum(['onboarding', 'settings']),
+  }),
+  routine_day_saved: z.strictObject({
+    exercises: z.number().int().positive(),
+    customExercises: z.number().int().nonnegative(),
+    attempts: z.number().int().positive(),
+  }),
+  routine_parse_failed: z.strictObject({
+    errors: z.number().int().positive(),
+    firstCode: z.enum(ROUTINE_LINE_ERRORS),
+  }),
+  routine_saved: z.strictObject({
+    trainingDays: z.number().int().positive(),
+    exercises: z.number().int().positive(),
+    customExercises: z.number().int().nonnegative(),
+    origin: z.enum(['onboarding', 'settings']),
   }),
   plan_viewed: z.strictObject({}),
   /** HU-002-4 (T-045): cuántos días había, cuántos quedan y cuántos usa el plan nuevo. */
@@ -121,7 +144,7 @@ export const EVENT_PROPS_SCHEMAS = {
   }),
   pr_detected: z.strictObject({
     exerciseCode: z.string().regex(/^[A-Z0-9_]{1,40}$/),
-    kind: z.enum(['e1rm', 'reps']),
+    kind: z.enum(['e1rm', 'reps', 'load']),
   }),
   session_completed: z.strictObject({
     variant: z.enum(['GYM', 'HOME', 'EXPRESS']),

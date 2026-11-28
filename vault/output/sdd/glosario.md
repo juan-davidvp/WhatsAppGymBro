@@ -38,6 +38,9 @@ relacionados: [constitucion, reglas-de-negocio, modelo-de-datos]
 | Plan semanal | Sesiones planificadas de lunes a domingo | `WeeklyPlan` | RN-PLAN-001 |
 | Sesión planificada | Sesión de un día con sus tres versiones | `PlannedSession` | RN-PLAN-003 |
 | Versión A / B / C | Gym / casa / exprés (15–20 min) | `SessionVariant`: `GYM`, `HOME`, `EXPRESS` | RN-PLAN-003 |
+| Rutina propia | Sesiones que el usuario define para cada día de entreno; el bot no las modifica | `TrainingRoutine` | RN-RUT-002 |
+| Fuente del plan | De dónde sale el plan: la rutina propia o el plan generado | `PlanSource`: `own`, `generated` | RN-RUT-001 |
+| Ejercicio propio | Ejercicio de la rutina que no está en el catálogo | `RoutineExercise` con `customName` | RN-RUT-005 |
 | Patrón de movimiento | Sentadilla, bisagra, empuje y tirón horizontal y vertical, unilateral, núcleo | `MovementPattern` | RN-PLAN-010 |
 | Sesión | Entrenamiento realizado (registrado) | `WorkoutSession` | RN-ENT-004 |
 | Serie | Repeticiones y carga de un ejercicio en una sesión | `SetEntry` | RN-ENT-001 |

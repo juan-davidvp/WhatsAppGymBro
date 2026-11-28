@@ -3,9 +3,9 @@ titulo: Catálogo de reglas de negocio
 tipo: sdd-reglas
 hito: H3
 estado: en-revision
-version: 0.8.0
+version: 0.9.0
 creado: 2026-10-18
-actualizado: 2026-11-11
+actualizado: 2026-11-27
 deriva_de: [propuesta-de-valor, objetivos-y-progreso, cada-dia-cuenta, sistema-de-gamificacion, proactividad-sin-spam, registro-sin-friccion, relacion-comida-entreno, constancia-en-cualquier-lugar, integraciones-y-ecosistema, seguridad-y-cumplimiento, fundamentos-de-entrenamiento, registro-de-decisiones]
 fuentes: [F39, F40, F42, F45, F46, F47, F48, F49, F50, F51, F52, F55, F56, F57, F58, F59, F60, F61, F70, F71, F82, F93, F96, F97, F99]
 relacionados: [parametros, constitucion, glosario, estrategia-de-pruebas]
@@ -70,6 +70,25 @@ relacionados: [parametros, constitucion, glosario, estrategia-de-pruebas]
 | RN-ENT-004 | Una sesión está completada si se registra al menos P-023 de las series de su versión; la versión C debe completarse entera. | P-023 | ADR-010 |
 | RN-ENT-005 | Hay récord personal cuando el e1RM (Epley, solo con ≤ P-024 repeticiones) supera el máximo previo del ejercicio, o cuando las repeticiones con el mismo peso (o peso corporal) superan el máximo previo. | P-024 | FB-001-18 |
 | RN-ENT-006 | Una actividad importada de al menos P-025 minutos cuenta como entreno alternativo para el día; no modifica la progresión de cargas. | P-025 | FB-001-05 |
+
+## RN-RUT · Rutina propia (SPEC-010)
+
+| ID | Regla | Parámetros | Origen |
+|---|---|---|---|
+| RN-RUT-001 | El plan de cada usuario sale de una de dos fuentes: **rutina propia** o **plan generado** (RN-PLAN-001). En el onboarding la primera opción es la rutina propia. Cambiar de fuente aplica desde el lunes siguiente y la semana en curso conserva lo registrado. | — | ADR-019 |
+| RN-RUT-002 | La rutina propia asigna a cada día de entreno una sesión con nombre opcional y sus ejercicios; cada ejercicio lleva series, repeticiones (un número o un rango) y, si el usuario quiere, carga con su unidad (RN-RUT-013) y descanso. Los días de entreno están dentro de P-074. | P-074 | ADR-019 |
+| RN-RUT-003 | El sistema **nunca modifica** la rutina propia: no cambia ejercicios, orden, series ni repeticiones. Solo el usuario la edita, y cada edición crea una versión nueva sin borrar la anterior. | — | ADR-019 |
+| RN-RUT-004 | El texto de un día se interpreta con un analizador determinista del dominio, sin IA, con el formato de [[spec-010-rutina-propia]] §7.2. Antes pasa por el detector de alertas (RN-SEG-007). Si una línea no es válida, se dice su número y su motivo, y no se guarda nada de ese día. | — | ADR-019, constitución IV |
+| RN-RUT-005 | Un ejercicio se reconoce si su nombre normalizado coincide con el nombre o un alias del catálogo. Si no, es un ejercicio propio, con un código estable para ese usuario y el patrón de movimiento que el usuario elige con botones. | — | ADR-019 |
+| RN-RUT-006 | La versión A (gym) de cada sesión es la rutina del usuario. Las versiones B (casa) y C (exprés) se arman del catálogo con los patrones de sus ejercicios y su equipamiento, como en RN-PLAN-010; las tres cuentan para el día (RN-PLAN-003). `[supuesto]` | P-013 | ADR-019 |
+| RN-RUT-007 | Cada serie se precarga con el mínimo del rango de repeticiones del usuario y con la carga sugerida: la última registrada, o la que escribió si no hay historial, más un incremento cuando se cumple la progresión doble de RN-ENT-002 con su propio rango: en kg, P-020 o P-021; en lb, el incremento en libras de SPEC-010 §7.4; en una unidad libre, una posición más (de 10 a 11 barras). La sugerencia no se guarda en la rutina. | P-019, P-020, P-021 | ADR-019 |
+| RN-RUT-008 | Con rutina propia, el estancamiento de RN-ENT-003 solo se avisa, una vez por ejercicio, sin estrategias que cambien la rutina. | P-022 | ADR-019 |
+| RN-RUT-009 | Con el tamizaje previo a la actividad positivo, o sin hacerlo, la rutina propia se puede usar: al activarla se muestra el aviso de cuidado RT-07 y la sesión no pasa a intensidad baja. Es una excepción a RN-SEG-002 para esta fuente (decisión del PO, 2026-11-27). `[VALIDAR-PROFESIONAL]` | — | ADR-019, [[seguridad-y-cumplimiento]] |
+| RN-RUT-010 | La rutina propia deja al menos P-017 días de descanso por semana (RN-PLAN-008). Los días seguidos de P-018 y las reglas de nivel de RN-PLAN-004 no se aplican a esta fuente. | P-017 | Seguridad |
+| RN-RUT-011 | Una edición de la rutina (un día, los días o la fuente) aplica desde el lunes siguiente; la semana en curso conserva lo registrado, como en HU-002-4. `[supuesto]` | — | ADR-019 |
+| RN-RUT-013 | La carga se guarda con su unidad: kg (los gramos se convierten a kg), lb (sin convertir) o una **unidad libre** de la máquina, como barras o placas numeradas, que se guarda con su etiqueta. Una unidad libre es una escala ordinal sin masa conocida: nunca se convierte a kg ni se suma con otras unidades. Si una carga se escribe sin unidad, el bot la pregunta con botones antes de guardar el día; nunca la asume. | — | PO, 2026-11-27 |
+| RN-RUT-014 | Progresión, estancamiento y récords comparan solo registros del mismo ejercicio en la misma unidad. En una unidad libre hay récord cuando sube el valor con al menos las mismas repeticiones, o cuando suben las repeticiones con el mismo valor; el e1RM de RN-ENT-005 solo se calcula en kg o lb. | P-024 | PO, 2026-11-27 |
+| RN-RUT-012 | El texto de la rutina no se guarda ni va a eventos o registros: solo se guarda la rutina interpretada, con los nombres de los ejercicios propios. La rutina entra en la exportación (RN-INT-002) y en el borrado total (RN-DAT-003). | — | RN-DAT-005 |
 
 ## RN-NUT · Nutrición
 
@@ -153,7 +172,7 @@ relacionados: [parametros, constitucion, glosario, estrategia-de-pruebas]
 | ID | Regla | Parámetros | Origen |
 |---|---|---|---|
 | RN-SEG-001 | Solo pueden usar el bot mayores de 18 años (edad declarada); si no, no se crea el perfil. | — | ADR-004 |
-| RN-SEG-002 | Tamizaje previo a la actividad en el onboarding (PAR-Q+ oficial por enlace; el bot pregunta solo el resultado, [[tamizajes]] §1); con alguna respuesta positiva, o sin el tamizaje hecho, se recomienda consulta médica y el plan inicia con intensidad baja hasta que el usuario confirme que tiene autorización (o cuente que todo fue NO). `[VALIDAR-PROFESIONAL]` | — | [[seguridad-y-cumplimiento]], `F96`, `F97` |
+| RN-SEG-002 | Tamizaje previo a la actividad en el onboarding (PAR-Q+ oficial por enlace; el bot pregunta solo el resultado, [[tamizajes]] §1); con alguna respuesta positiva, o sin el tamizaje hecho, se recomienda consulta médica y el plan inicia con intensidad baja hasta que el usuario confirme que tiene autorización (o cuente que todo fue NO). Con rutina propia aplica RN-RUT-009. `[VALIDAR-PROFESIONAL]` | — | [[seguridad-y-cumplimiento]], `F96`, `F97` |
 | RN-SEG-003 | Tamizaje breve de relación con la comida y el cuerpo (SCOFF, [[tamizajes]] §2), positivo con P-082 o más respuestas "sí"; si es positivo: modo sin números, recursos profesionales y sin objetivos de pérdida de peso. `[VALIDAR-PROFESIONAL]` | P-082 | `F42`, `F60`, `F99`–`F102` |
 | RN-SEG-004 | Los límites de seguridad (RN-OBJ-004, RN-OBJ-005 y parámetros marcados como duros) no son configurables por el usuario. | — | Constitución V |
 | RN-SEG-005 | Nunca se recomiendan suplementos, fármacos ni sustancias, incluidos esteroides anabólicos; ante preguntas, respuesta de cuidado y derivación. | — | `F60` |
@@ -177,4 +196,4 @@ relacionados: [parametros, constitucion, glosario, estrategia-de-pruebas]
 
 ---
 
-**Conteo:** 103 reglas · 15 con `[VALIDAR-PROFESIONAL]` (lo verifica `herramientas/lint_trazabilidad.py`).
+**Conteo:** 117 reglas · 16 con `[VALIDAR-PROFESIONAL]` (lo verifica `herramientas/lint_trazabilidad.py`).

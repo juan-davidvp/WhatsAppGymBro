@@ -65,6 +65,7 @@ const BUTTON_VALUES: Readonly<Record<string, Readonly<Record<string, string>>>> 
   'ON-22': { Poco: 'low', Normal: 'normal', Más: 'high' },
   'ON-24': { Empezar: 'today', 'Ver plan': 'plan' },
   'ON-25': { Continuar: 'continue', 'Empezar de nuevo': 'restart' },
+  'RT-01': { 'Tengo mi rutina': 'own', 'Ármame un plan': 'gen' },
   'TZ-01': { 'Todo NO': 'all_no', 'Algún SÍ': 'some_yes', 'No lo hice': 'not_done' },
   'TZ-02': { 'Ya tengo autorización': 'authorized' },
   'TZ-03': { 'Todo NO': 'all_no', 'Algún SÍ': 'some_yes' },

@@ -282,3 +282,45 @@ export const EXPRESS_EXCEPTIONS = z.array(expressExceptionSchema).parse([
   { pattern: 'PULL_V', compensatedBy: 'PULL_H' },
   { pattern: 'ARMS', compensatedBy: null },
 ]);
+
+/**
+ * Otros nombres de cada ejercicio para la rutina propia (catálogo §7, SPEC-010,
+ * RN-RUT-005). Solo sinónimos del mismo ejercicio; un nombre genérico no es alias.
+ */
+export const EXERCISE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  LEG_PRESS: ['prensa', 'leg press'],
+  SQ_GOBLET: ['goblet squat'],
+  SQ_BW: ['sentadilla sin peso', 'sentadilla al aire'],
+  RDL_BB: ['peso muerto rumano', 'rdl'],
+  RDL_DB: ['rdl con mancuernas'],
+  SL_RDL: ['peso muerto unilateral'],
+  GLUTE_BRIDGE: ['puente de glúteos', 'puente glúteo'],
+  LEG_CURL: ['curl femoral', 'leg curl'],
+  DB_BENCH: ['press con mancuernas', 'press plano con mancuernas', 'press de banca con mancuernas'],
+  BENCH_BB: ['press de banca', 'press banca', 'press plano', 'bench press'],
+  PUSHUP: ['flexiones', 'lagartijas', 'push ups'],
+  OHP_DB: ['press de hombro con mancuernas', 'press de hombros con mancuernas'],
+  PIKE_PUSHUP: ['pike push up'],
+  ROW_CABLE: ['remo sentado', 'remo en polea'],
+  ROW_DB: ['remo con mancuerna', 'remo a una mano'],
+  ROW_BAND: ['remo con banda elástica'],
+  ROW_INVERTED: ['remo invertido'],
+  LAT_PULLDOWN: ['jalón', 'jalón en polea alta', 'lat pulldown'],
+  PULLUP: ['dominadas', 'dominadas asistidas', 'pull ups'],
+  BAND_PULLDOWN: ['jalón con banda elástica'],
+  LUNGE_DB: ['zancadas con mancuerna'],
+  SQ_BULGARIAN: ['búlgara', 'split squat búlgaro'],
+  REVERSE_LUNGE: ['zancada atrás', 'zancada inversa'],
+  PLANK: ['plancha', 'plancha lateral'],
+  CURL_DB: ['curl con mancuernas', 'curl de bíceps con mancuerna'],
+  TRI_CABLE: ['tríceps en polea', 'pushdown', 'jalón de tríceps'],
+  DIPS_CHAIR: ['fondos en banco'],
+};
+
+/** Catálogo con alias, en la forma que pide el analizador de la rutina (RN-RUT-005). */
+export const ROUTINE_CATALOG = EXERCISES.map((e) => ({
+  code: e.code,
+  name: e.name,
+  pattern: e.pattern,
+  aliases: EXERCISE_ALIASES[e.code] ?? [],
+}));

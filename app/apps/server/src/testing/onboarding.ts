@@ -24,13 +24,14 @@ export async function runFlow(steps: readonly FlowStep[], options: InMemoryOptio
 }
 
 /**
- * Onboarding completo: autoriza, gana músculo, novato, L-X-V por la mañana, gym,
+ * Onboarding completo: autoriza, gana músculo, plan del bot, novato, L-X-V por la mañana, gym,
  * 45 min, tamizajes negativos, sin peso. El reloj de prueba es lunes 2026-10-19.
  */
 export const ONBOARDED_GYM_LXV: readonly FlowStep[] = [
   'Acepto',
   'Sí',
   'Ganar músculo',
+  'Ármame un plan',
   'Nunca',
   'L',
   'X',
@@ -39,6 +40,37 @@ export const ONBOARDED_GYM_LXV: readonly FlowStep[] = [
   'Mañana',
   'Gym',
   '45 min',
+  'Todo NO',
+  'No',
+  'No',
+  'No',
+  'No',
+  'No',
+  'Prefiero no decirlo',
+  'Normal',
+  'Me sirve',
+];
+
+/**
+ * Onboarding con rutina propia (SPEC-010): autoriza, gana músculo, L-X por la mañana
+ * en gym. Lunes "Pecho y tríceps" (press banca 4x8-10 @60 kg y aperturas en máquina
+ * 3x12 @10 barras, ejercicio propio de pecho); miércoles "Pierna" (prensa 4x10 @135 lb).
+ */
+export const ONBOARDED_OWN_ROUTINE: readonly FlowStep[] = [
+  'Acepto',
+  'Sí',
+  'Ganar músculo',
+  'Tengo mi rutina',
+  'L',
+  'X',
+  'Listo',
+  'Mañana',
+  'Gym',
+  { text: 'Pecho y tríceps\nPress banca 4x8-10 @60 kg\nAperturas en máquina 3x12 @10 barras' },
+  'Pecho',
+  'Confirmar',
+  { text: 'Pierna\nPrensa 4x10 @135 lb' },
+  'Confirmar',
   'Todo NO',
   'No',
   'No',

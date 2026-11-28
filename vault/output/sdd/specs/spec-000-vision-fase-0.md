@@ -37,6 +37,7 @@ Construir un **bot de Telegram estructurado** que el fundador use durante 10 sem
 | [[spec-007-proactividad-y-mensajes]] | Motor de política y planificador | P1 | 002, 005 |
 | [[spec-006-progreso-logros-y-mantenimiento]] | Resumen semanal, muro, bitácora, objetivo, mantenimiento | P1/P2 | 005 |
 | [[spec-008-integraciones]] | Exportar, puente de ingesta | P1/P3 | 005 |
+| [[spec-010-rutina-propia]] | Rutina propia del usuario como fuente del plan | P1 | 001, 002, 003 |
 
 **Orden de implementación sugerido:** dominio (todas las RN con pruebas) → 009 → 001 → 002 → 003 → 004 → 005 → 007 → 006 → 008. Ver [[tareas-fase-0]].
 

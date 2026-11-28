@@ -25,6 +25,7 @@ const ACCEPTED: OnboardingContext = {
   weightKg: 72,
   heightCm: 175,
   numberFreeMode: false,
+  planSource: 'generated',
 };
 
 /** Recorre el flujo completo desde `privacy`. */
@@ -34,6 +35,31 @@ function walk(context: OnboardingContext): OnboardingStep[] {
   while ((step = nextOnboardingStep(step, context))) steps.push(step);
   return steps;
 }
+
+describe('RN-RUT-001 · HU-010-1 · el inicio según la fuente del plan', () => {
+  it('con rutina propia: fuente, días, franja, lugar y la rutina; sin nivel ni minutos', () => {
+    const steps = walk({ ...ACCEPTED, planSource: 'own', place: 'home' });
+    expect(steps.slice(2, 9)).toEqual([
+      'goal',
+      'plan_source',
+      'days',
+      'time',
+      'place',
+      'equipment',
+      'routine_day',
+    ]);
+    expect(steps).not.toContain('level');
+    expect(steps).not.toContain('minutes');
+  });
+
+  it('con el plan del bot: nivel y minutos, sin rutina', () => {
+    const steps = walk(ACCEPTED);
+    expect(steps).toContain('plan_source');
+    expect(steps).toContain('level');
+    expect(steps).toContain('minutes');
+    expect(steps).not.toContain('routine_day');
+  });
+});
 
 describe('RN-DAT-001 · autorización explícita y granular', () => {
   it('aceptar el aviso autoriza cada categoría que el aviso nombra', () => {
@@ -50,7 +76,9 @@ describe('RN-DAT-001 · autorización explícita y granular', () => {
 
 describe('HU-009-1 · T-030 · orden del onboarding', () => {
   it('con autorización, en gym, con peso y estatura: todos los pasos salvo el equipamiento de casa', () => {
-    expect(walk(ACCEPTED)).toEqual(ONBOARDING_STEPS.filter((s) => s !== 'equipment'));
+    expect(walk(ACCEPTED)).toEqual(
+      ONBOARDING_STEPS.filter((s) => s !== 'equipment' && s !== 'routine_day'),
+    );
   });
 
   it('privacidad primero y edad justo después (RN-SEG-001 antes de crear el perfil)', () => {
@@ -104,6 +132,7 @@ describe('HU-009-1 · T-030 · orden del onboarding', () => {
       weightKg: fc.option(fc.integer({ min: 35, max: 250 }), { nil: null }),
       heightCm: fc.option(fc.integer({ min: 140, max: 220 }), { nil: null }),
       numberFreeMode: fc.boolean(),
+      planSource: fc.constantFrom('own' as const, 'generated' as const),
     });
     fc.assert(
       fc.property(context, (ctx) => {

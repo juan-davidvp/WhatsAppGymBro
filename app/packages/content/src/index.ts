@@ -5,7 +5,7 @@
 export * from './schemas.js';
 export { MESSAGE_TEMPLATES, WEEKLY_PHRASES, PROHIBITED_EXPRESSIONS } from './templates.js';
 export { LEVELS, ACHIEVEMENTS } from './achievements.js';
-export { EXERCISES, EXPRESS_EXCEPTIONS } from './exercises.js';
+export { EXERCISES, EXERCISE_ALIASES, EXPRESS_EXCEPTIONS, ROUTINE_CATALOG } from './exercises.js';
 export { FOODS, FREQUENT_MEAL_TEMPLATES } from './foods.js';
 export { ALERT_CATEGORIES_CATALOG, ALERT_EXPRESSIONS_VALIDATED } from './alerts.js';
 export {
@@ -27,6 +27,15 @@ export {
   WEEKDAY_NAMES,
 } from './onboarding.js';
 export { BOT_COMMANDS, MAIN_KEYBOARD } from './navigation.js';
+export {
+  ROUTINE_ERROR_REASONS,
+  ROUTINE_PATTERN_BUTTONS,
+  ROUTINE_SWITCH_LABEL,
+  ROUTINE_UNIT_BUTTONS,
+  routineErrorLines,
+  routineSessionName,
+  sessionName,
+} from './routine.js';
 export { EXPORT_CSV, EXPORT_JSON_FILE, EXPORT_ZIP_PREFIX, type ExportCsvKey } from './export.js';
 export { LAB_NO_DATA, labDecimal, labMealEntry, labPercent } from './lab.js';
 export { WEEK_LINE_SYMBOLS, renderWeekLine, type WeekLineMark } from './week-line.js';
