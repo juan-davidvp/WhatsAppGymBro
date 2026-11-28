@@ -949,3 +949,12 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 - **Código:** la escritura de cada día pasa a `onboarding/routine-writer.ts`, compartida por el inicio y `/ajustes`; `plans/routine-settings.ts` lleva el menú y sus flujos, y `plans/days-change.ts` el cambio de días que comparten AJ-04 y la rutina propia. El cambio en curso se guarda en `users.routineEdit` ([[modelo-de-datos]] v0.13.0). Acción `rt` en los botones.
 - **Pruebas:** `plans/routine-settings.test.ts` (HU-010-6, HU-010-7 1 y 2, RN-RUT-011 y RN-RUT-004 dentro de `/ajustes`) y `content/src/routine-texts.test.ts`.
 - **Bóveda:** RT-09, RT-12, RT-13, RT-14 y AJ-04 en [[plantillas-de-mensajes]] (v0.28.0), con textos nuevos para revisión del PO; [[spec-010-rutina-propia]] v0.7.0.
+
+## [2026-11-28] implementar | T-117 carga con su unidad en series, récords, bitácora, tarjeta y exportación
+- **Series (RN-RUT-013):** cada serie guarda `loadKg` solo en kg; en lb o en una unidad libre guarda `load` {`value`, `unit`} y deja `loadKg` en 0, así nada que calcule en kg (1RM, progreso, metas) mezcla unidades. Una serie sin `load` (las anteriores) se lee en kg, sin migración. Helpers del dominio: `entryLoad`, `storedLoad` y `loggedLoad`.
+- **Tarjeta:** la carga se muestra con su unidad ("10 barras", "135 lb") y los botones pasan a [−barras] [+barras] o [−lb] [+lb]. El paso es P-115 (5 lb) en libras y P-114 (una posición) en una unidad libre.
+- **Récords (RN-RUT-014):** `detectLoadRecord` compara solo con series de la misma unidad. En kg y lb usa el 1RM estimado. En una unidad libre hay récord si sube el valor con al menos las mismas repeticiones (tipo `load`) o si suben las repeticiones con el mismo valor. PR-01 y la bitácora (BI-04) muestran la carga con su unidad y el nombre del ejercicio propio; el 1RM solo se muestra en kg.
+- **Carga sugerida (RN-RUT-007):** usa la última serie en la unidad de la rutina, así que en barras también sube de 10 a 11 (HU-010-5 · 2).
+- **Exportación:** `series.csv` cambia `carga_kg` por `carga` y `unidad`.
+- **Pruebas:** `domain/src/routine/routine-records.test.ts` (SC-010-5 con fast-check: las series de otra unidad nunca cambian un récord) y casos nuevos en `server/src/sessions/routine-session.test.ts` y `adapters/mongo/routines-repository.test.ts`.
+- **Bóveda:** [[modelo-de-datos]] v0.14.0 (`set_entries.load`, y `personal_records.load`, `customName` y el tipo `load`); P-115 en [[parametros]]; [[plantillas-de-mensajes]] v0.29.0 (`series.csv`); [[spec-010-rutina-propia]] v0.8.0. Evento `pr_detected`: `kind` suma `load`.

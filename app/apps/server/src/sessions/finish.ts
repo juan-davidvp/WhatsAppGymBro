@@ -6,6 +6,8 @@ import {
   overuseSignal,
   loggingGraceEnd,
   logSessionAsPlanned,
+  loggedLoad,
+  storedLoad,
   operationalDate,
   plannedSetCount,
   weekStartOf,
@@ -140,13 +142,18 @@ export async function logAsPlanned(
       setIndex,
       reps: e.targetReps,
       loadKg: e.loadKg,
+      ...(e.loadUnit === undefined ? {} : { loadUnit: e.loadUnit }),
     })),
   );
   const loggedSets = logSessionAsPlanned(planned);
-  const logged: LoggedEntry[] = loggedSets.map((set, i) => ({
-    ...set,
-    exerciseIndex: planned[i]?.exerciseIndex ?? 0,
-  }));
+  const logged: LoggedEntry[] = loggedSets.map((set, i) => {
+    const loadUnit = planned[i]?.loadUnit;
+    return {
+      ...set,
+      exerciseIndex: planned[i]?.exerciseIndex ?? 0,
+      ...(loadUnit === undefined ? {} : { loadUnit }),
+    };
+  });
   const updated = await deps.workouts.update(session.id, session.rev, {
     loggedAsPlanned: true,
     progress: { ...session.progress, cursor: null, logged },
@@ -160,7 +167,7 @@ export async function logAsPlanned(
       exerciseCode: set.exerciseCode,
       setIndex: set.setIndex,
       reps: set.reps,
-      loadKg: set.loadKg,
+      ...storedLoad(loggedLoad(set)),
       edited: false,
       confirmedAt: now,
     });

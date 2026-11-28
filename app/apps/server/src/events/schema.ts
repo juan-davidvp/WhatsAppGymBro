@@ -121,7 +121,7 @@ export const EVENT_PROPS_SCHEMAS = {
   }),
   pr_detected: z.strictObject({
     exerciseCode: z.string().regex(/^[A-Z0-9_]{1,40}$/),
-    kind: z.enum(['e1rm', 'reps']),
+    kind: z.enum(['e1rm', 'reps', 'load']),
   }),
   session_completed: z.strictObject({
     variant: z.enum(['GYM', 'HOME', 'EXPRESS']),

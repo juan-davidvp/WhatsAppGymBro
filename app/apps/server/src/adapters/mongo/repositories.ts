@@ -1,5 +1,6 @@
 import {
   PARAMETERS,
+  type Load,
   type ExerciseAdjustment,
   type PlayerState,
   type QuestKind,
@@ -234,6 +235,7 @@ export function setEntriesRepository(db: Db): SetEntriesRepository {
         setIndex: d['setIndex'] as number,
         reps: d['reps'] as number,
         loadKg: d['loadKg'] as number,
+        ...(d['load'] ? { load: d['load'] as Load } : {}),
         edited: d['edited'] === true,
         confirmedAt: d['confirmedAt'] as Date,
       }));
@@ -990,6 +992,8 @@ export function personalRecordsRepository(db: Db): PersonalRecordsRepository {
         date: d['date'] as LocalDate,
         loadKg: typeof d['loadKg'] === 'number' ? d['loadKg'] : null,
         reps: typeof d['reps'] === 'number' ? d['reps'] : null,
+        ...(d['load'] ? { load: d['load'] as Load } : {}),
+        ...(typeof d['customName'] === 'string' ? { customName: d['customName'] } : {}),
       }));
     },
   };

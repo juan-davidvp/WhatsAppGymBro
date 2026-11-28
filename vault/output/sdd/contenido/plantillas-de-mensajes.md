@@ -3,7 +3,7 @@ titulo: Plantillas de mensajes (contenido versionado)
 tipo: sdd-contenido
 hito: H3
 estado: borrador
-version: 0.28.0
+version: 0.29.0
 creado: 2026-10-18
 actualizado: 2026-11-28
 deriva_de: [voz-y-marca, proactividad-sin-spam, cada-dia-cuenta, seguridad-y-cumplimiento]
@@ -331,7 +331,7 @@ relacionados: [spec-007-proactividad-y-mensajes, spec-009-seguridad-y-privacidad
 Columnas de cada CSV:
 
 `sesiones.csv`: fecha, sesion, version, estado, inicio, fin
-`series.csv`: fecha_hora, ejercicio, serie, repeticiones, carga_kg, editada
+`series.csv`: fecha_hora, ejercicio, serie, repeticiones, carga, unidad, editada
 `comidas.csv`: fecha, hora, metodo, palmas, manos_ahuecadas, punos, pulgares, proteina_g
 `dias.csv`: fecha, tipo, cuenta, completo, mitad_entreno, mitad_comida
 `logros.csv`: fecha_hora, codigo, valor, contexto

@@ -1,4 +1,4 @@
-import { PARAMETERS, type ConsentCategory, type QuestKind } from '@gymbro/domain';
+import { PARAMETERS, type ConsentCategory, type Load, type QuestKind } from '@gymbro/domain';
 import type { BotDependencies } from '../bot/create-bot.js';
 import { inMemoryMessaging } from './in-memory-messaging.js';
 import type { EventEmitter, EventProps, EventSubject } from '../events/emitter.js';
@@ -104,12 +104,14 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
   const records: {
     userId: string;
     exerciseCode: string;
-    type: 'e1rm' | 'reps';
+    type: 'e1rm' | 'reps' | 'load';
     value: number;
     date: string;
     setKey: string;
     loadKg?: number;
     reps?: number;
+    load?: Load;
+    customName?: string;
   }[] = [];
   const achievements: {
     userId: string;
@@ -410,11 +412,12 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
               (a, b) =>
                 a.confirmedAt.getTime() - b.confirmedAt.getTime() || a.setIndex - b.setIndex,
             )
-            .map(({ sessionId, setIndex, reps, loadKg, edited, confirmedAt }) => ({
+            .map(({ sessionId, setIndex, reps, loadKg, load, edited, confirmedAt }) => ({
               sessionId,
               setIndex,
               reps,
               loadKg,
+              ...(load ? { load } : {}),
               edited,
               confirmedAt,
             })),
@@ -680,6 +683,8 @@ export function inMemoryDependencies(options: InMemoryOptions = {}) {
               date: r.date,
               loadKg: r.loadKg ?? null,
               reps: r.reps ?? null,
+              ...(r.load ? { load: r.load } : {}),
+              ...(r.customName ? { customName: r.customName } : {}),
             })),
         );
       },

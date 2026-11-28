@@ -4,7 +4,7 @@ tipo: sdd-spec
 id: SPEC-010
 hito: H3
 estado: borrador
-version: 0.7.0
+version: 0.8.0
 fase: 0
 prioridad: P1
 depende_de: [SPEC-001, SPEC-002, SPEC-003]
@@ -192,7 +192,7 @@ P-103 a P-112 están en [[parametros]] desde T-110; los incrementos en libras (P
 | P-110 · `routine.customUnitMaxChars` | 12, solo letras | Etiqueta de una unidad libre |
 | P-113 · `routine.lbIncrements` | 5 lb tren superior · 10 lb tren inferior `[V]` | Incremento de RN-RUT-007 en libras |
 | P-114 · `routine.customUnitIncrement` | 1 posición | Incremento de RN-RUT-007 en una unidad libre |
-| `training.lbStep` | 5 lb | Paso de [−lb] [+lb] en la tarjeta |
+| P-115 · `routine.lbStep` | 5 lb `[V]` | Paso de [−lb] [+lb] en la tarjeta; en una unidad libre el paso es P-114 |
 | P-107 · `routine.restSecondsRange` | 15–600 | Descanso indicado |
 | P-108 · `routine.sessionNameMaxChars` | 24 | Nombre de la sesión |
 | P-109 · `routine.exerciseNameChars` | 2–40 | Nombre de un ejercicio |
@@ -318,8 +318,8 @@ plannedLoad(exercise: PlannedExercise): Load        // `load`, o `loadKg` en kg 
 | `training_routines` | `userId`, `version`, `activeFrom` (fecha local del lunes en que aplica), `days[]` según §8.1, `createdAt`, `replacedAt` | `userId+version` único |
 | `users.profile.planSource` | `own` o `generated`. Los usuarios actuales quedan en `generated` | — |
 | `planned_sessions.name` | Nombre de la sesión propia (`null` si no tiene); las generadas no lo llevan | — |
-| `set_entries.load` | `{ value, unit }` según §8.1. Una serie anterior sin `load` se lee como `{ value: loadKg, unit: kg }` | — |
-| `personal_records` | Suma la unidad; un récord solo se compara con otros de su misma unidad | — |
+| `set_entries.load` | `{ value, unit }` según §8.1, solo cuando la unidad no es kg; entonces `loadKg` lleva 0 y nada que calcule en kg (1RM, progreso, metas) la mezcla. Una serie sin `load` se lee como `{ value: loadKg, unit: kg }` | — |
+| `personal_records` | Suma `load` (lb o unidad libre), `customName` y el tipo `load` (sube una unidad libre); un récord solo se compara con otros de su misma unidad | — |
 
 Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el historial no se pierde. La colección entra en `/exportar` y en el borrado total. [[modelo-de-datos]] v0.10.0 la describe (T-112).
 
@@ -380,7 +380,8 @@ Ningún evento lleva nombres de ejercicios ni texto de la rutina. Como el códig
 - **Cambio de máquina o de unidad:** si un ejercicio pasa de barras a kg, la comparación de récords y de progresión empieza de nuevo en la unidad nueva; la historia anterior se conserva.
 - **Peso corporal:** un ejercicio sin carga no tiene unidad y se compara por repeticiones, como hoy.
 - **Estancamiento con rutina propia:** RT-08 sale una sola vez por ejercicio; queda registrado como estrategia `notice` en `exercise_adjustments`, que no cambia ningún plan (RN-RUT-008).
-- **Carga sugerida en libras o unidades libres:** hasta T-117 las series se registran en kg, así que en esas unidades se precarga lo escrito; con T-117 se aplica RN-RUT-007 con su historial.
+- **Carga sugerida en libras o unidades libres:** desde T-117 cada serie guarda su unidad, y RN-RUT-007 usa solo el historial de esa unidad.
+- **1RM en libras:** RN-RUT-014 lo usa para comparar récords en lb, pero la bitácora y `/progreso` solo muestran el 1RM en kg.
 - **Día sin versión exprés:** si todos los patrones del día son de los que el catálogo omite en exprés (por ejemplo, un día solo de brazos), la versión C queda vacía y el bot no ofrece [Exprés] ese día (T-114) `[supuesto]`.
 - **El mismo ejercicio en dos unidades:** la carga sugerida (RN-RUT-007) solo se aplica en la unidad con que se escribió ese ejercicio la primera vez; en la otra, se precarga lo escrito hasta T-117.
 

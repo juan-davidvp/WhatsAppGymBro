@@ -8,6 +8,7 @@ import type {
   GoalMetric,
   GoalType,
   Intensity,
+  Load,
   LocalDate,
   LocalTime,
   OnboardingStep,
@@ -371,7 +372,10 @@ export interface SetEntryRecord {
   readonly exerciseCode: string;
   readonly setIndex: number;
   readonly reps: number;
+  /** Solo en kg; 0 si la carga va en otra unidad (RN-RUT-013). */
   readonly loadKg: number;
+  /** RN-RUT-013: la carga en lb o en una unidad libre; sin ella, la serie es en kg. */
+  readonly load?: Load;
   readonly edited: boolean;
   readonly confirmedAt: Date;
 }
@@ -662,6 +666,8 @@ export interface ExerciseSet {
   readonly setIndex: number;
   readonly reps: number;
   readonly loadKg: number;
+  /** RN-RUT-013: la carga en lb o en una unidad libre (ver `SetEntryRecord`). */
+  readonly load?: Load;
   readonly edited: boolean;
   readonly confirmedAt: Date;
 }
@@ -671,13 +677,18 @@ export interface PersonalRecordsRepository {
   record(input: {
     userId: string;
     exerciseCode: string;
-    type: 'e1rm' | 'reps';
+    /** RN-RUT-014: `load` cuando sube el valor de una unidad libre. */
+    type: 'e1rm' | 'reps' | 'load';
     value: number;
     date: LocalDate;
     setKey: string;
     /** HU-006-3: carga y repeticiones de la serie, para la bitácora (T-081). */
     loadKg: number;
     reps: number;
+    /** RN-RUT-013: la carga en lb o en una unidad libre. */
+    load?: Load;
+    /** RN-RUT-005: nombre del ejercicio propio, para la bitácora. */
+    customName?: string;
   }): Promise<{ inserted: boolean }>;
   count(userId: string): Promise<number>;
   /** HU-006-3: récords del usuario, del más viejo al más reciente. */
@@ -692,6 +703,9 @@ export interface PersonalRecordEntry {
   readonly date: LocalDate;
   readonly loadKg: number | null;
   readonly reps: number | null;
+  /** RN-RUT-013: la carga en lb o en una unidad libre. */
+  readonly load?: Load;
+  readonly customName?: string;
 }
 
 /** Logro de la bitácora (RN-GAM-011). */

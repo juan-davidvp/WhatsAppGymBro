@@ -80,7 +80,8 @@ relacionados: [reglas-de-negocio, plan-tecnico, estrategia-de-pruebas]
 | P-111 | `routine.customExercisesMax` | 60 ejercicios propios por usuario | — | RN-RUT-005 | No | `[supuesto]` |
 | P-112 | `routine.messageMaxChars` | 1500 caracteres por día | — | RN-RUT-004 | No | `[supuesto]` |
 | P-113 | `routine.lbIncrements` | 5 lb tren superior · 10 lb tren inferior | — | RN-RUT-007 | No | [V] |
-| P-114 | `routine.customUnitIncrement` | 1 posición | — | RN-RUT-007 | No | `[supuesto]` |
+| P-114 | `routine.customUnitIncrement` | 1 posición | — | RN-RUT-007, RN-RUT-013 (también es el paso de la tarjeta en una unidad libre) | No | `[supuesto]` |
+| P-115 | `routine.lbStep` | 5 lb | — | RN-RUT-013 (paso de [−lb] [+lb] en la tarjeta) | No | [V] |
 
 ## Nutrición
 

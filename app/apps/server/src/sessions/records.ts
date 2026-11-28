@@ -1,10 +1,17 @@
 import { ACHIEVEMENTS, renderTemplate } from '@gymbro/content';
-import { detectPersonalRecord, isCustomExerciseCode, type LoggedEntry } from '@gymbro/domain';
+import {
+  detectLoadRecord,
+  entryLoad,
+  isCustomExerciseCode,
+  loggedLoad,
+  storedLoad,
+  type LoggedEntry,
+} from '@gymbro/domain';
 import { unlockAchievement } from '../days/achievements.js';
 import { grantXp } from '../days/xp.js';
 import type { Reply } from '../onboarding/replies.js';
 import type { UserRecord, WorkoutSessionRecord } from '../ports/repositories.js';
-import { exerciseLabel, exerciseName, formatLoad, usesEquipment } from './card.js';
+import { exerciseLabel, exerciseName, formatLoadValue, usesEquipment } from './card.js';
 import type { TrainingDeps } from './deps.js';
 
 /**
@@ -40,18 +47,27 @@ export async function checkRecord(
   const history = (await deps.setEntries.exerciseHistory(user.id, entry.exerciseCode)).filter(
     (s) => !(s.sessionId === session.id && s.setIndex === entry.setIndex),
   );
-  const record = detectPersonalRecord(entry, history);
+  // RN-RUT-014: solo se compara con las series de la misma unidad.
+  const load = loggedLoad(entry);
+  const record = detectLoadRecord(
+    { reps: entry.reps, load },
+    history.map((s) => ({ reps: s.reps, load: entryLoad(s) })),
+  );
   if (!record) return null;
   const setKey = `set:${session.id}:${entry.exerciseCode}:${entry.setIndex}`;
+  const exercise = session.progress.exercises[entry.exerciseIndex];
+  const customName =
+    exercise?.exerciseCode === entry.exerciseCode ? exercise.customName : undefined;
   const stored = await deps.records.record({
     userId: user.id,
     exerciseCode: entry.exerciseCode,
     type: record.kind,
-    value: entry.loadKg > 0 && record.kind === 'e1rm' ? entry.loadKg : entry.reps,
+    value: record.kind === 'reps' || load.value <= 0 ? entry.reps : load.value,
     date: session.date,
     setKey,
-    loadKg: entry.loadKg,
+    ...storedLoad(load),
     reps: entry.reps,
+    ...(customName === undefined ? {} : { customName }),
   });
   if (!stored.inserted) return null;
   // RN-GAM-005: el récord suma su XP (P-038); quedó pendiente en T-044 y llega con T-062.
@@ -74,7 +90,7 @@ export async function checkRecord(
   return {
     text: renderTemplate('PR-01', {
       ejercicio: recordExerciseName(session, entry),
-      carga: formatLoad(entry.loadKg, usesEquipment(entry.exerciseCode)),
+      carga: formatLoadValue(load, usesEquipment(entry.exerciseCode)),
       reps: entry.reps,
     }),
     buttons: [],

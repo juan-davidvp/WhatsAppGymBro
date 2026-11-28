@@ -74,7 +74,7 @@ describe('RN-INT-002 · HU-008-1 · T-090 · contenido del archivo', () => {
     const series = files.get('series.csv')?.replace('﻿', '').trim().split('\r\n');
     expect(series).toEqual([
       EXPORT_CSV.sets.columns.join(','),
-      '2026-10-19T23:10:00.000Z,SQ_BB,1,5,80,false',
+      '2026-10-19T23:10:00.000Z,SQ_BB,1,5,80,kg,false',
     ]);
     const json = JSON.parse(files.get(EXPORT_JSON_FILE) ?? '{}') as {
       data: Record<string, unknown[]>;

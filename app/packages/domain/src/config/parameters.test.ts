@@ -106,8 +106,8 @@ function codePaths(): string[] {
 const rows = readVaultRows();
 
 describe('T-002 · parameters.ts replica parametros.md', () => {
-  it('la bóveda tiene 114 parámetros', () => {
-    expect(rows).toHaveLength(114);
+  it('la bóveda tiene 115 parámetros', () => {
+    expect(rows).toHaveLength(115);
   });
 
   it.each(rows)('$id · $code existe con el mismo valor', ({ code, value }) => {

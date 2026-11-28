@@ -23,7 +23,7 @@ import {
   type MovementPattern,
 } from '../training/training.js';
 import {
-  loadUnitLabel,
+  sameLoadUnit,
   validateRoutine,
   type Load,
   type LoadUnit,
@@ -100,10 +100,6 @@ function withLoad(load: Load): Pick<PlannedExercise, 'load' | 'loadKg'> {
   return { load, loadKg: load.unit.kind === 'kg' ? load.value : 0 };
 }
 
-function sameUnit(a: LoadUnit, b: LoadUnit): boolean {
-  return a.kind === b.kind && loadUnitLabel(a) === loadUnitLabel(b);
-}
-
 /** RN-RUT-002 y RN-RUT-010: la rutina debe ser válida y la semana empezar en lunes. */
 function assertValid(inputs: RoutinePlanInputs): void {
   if (weekdayOf(inputs.weekStart) !== PARAMETERS.week.startDay) {
@@ -129,7 +125,7 @@ function loadPlanner(inputs: RoutinePlanInputs): (code: string, own: Load | null
     const reference = firstWritten.get(code);
     const base = own ?? reference ?? { value: 0, unit: KG };
     const suggested = inputs.suggestedLoads[code];
-    const sameAsReference = !reference || sameUnit(base.unit, reference.unit);
+    const sameAsReference = !reference || sameLoadUnit(base.unit, reference.unit);
     return {
       value: suggested !== undefined && sameAsReference ? suggested : base.value,
       unit: base.unit,

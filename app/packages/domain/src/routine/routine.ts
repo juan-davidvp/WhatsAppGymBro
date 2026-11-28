@@ -138,6 +138,11 @@ export function loadUnitLabel(unit: LoadUnit): string {
   return unit.kind === 'custom' ? unit.label : unit.kind;
 }
 
+/** RN-RUT-014: ¿son la misma unidad? (kg, lb o la misma etiqueta libre). */
+export function sameLoadUnit(a: LoadUnit, b: LoadUnit): boolean {
+  return a.kind === b.kind && loadUnitLabel(a) === loadUnitLabel(b);
+}
+
 /**
  * RN-RUT-013: unidad escrita por el usuario. Los gramos pasan a kg con `scale`;
  * libras y unidades libres no se convierten. Null si no es una unidad válida.

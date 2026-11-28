@@ -10,7 +10,9 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ensureIndexes } from './indexes.js';
 import {
+  personalRecordsRepository,
   plansRepository,
+  setEntriesRepository,
   userDataEraser,
   userDataExporter,
   usersRepository,
@@ -181,5 +183,53 @@ describe('RN-RUT-002 · la semana de la rutina propia se guarda y se lee igual',
     expect(loaded?.days.map((d) => d.session?.versions)).toEqual(
       plan.days.map((d) => d.session?.versions),
     );
+  });
+});
+
+describe('RN-RUT-013 · la serie y el récord guardan la carga con su unidad', () => {
+  it('una serie en barras guarda `load`; una anterior, sin `load`, se lee en kg', async () => {
+    const sets = setEntriesRepository(db);
+    const base = { userId: 'u7', sessionId: 's1', setIndex: 0, reps: 12, edited: false };
+    const barras = { value: 10, unit: { kind: 'custom', label: 'barras' } } as const;
+    await sets.record({
+      ...base,
+      exerciseCode: 'U_APERTURAS',
+      loadKg: 0,
+      load: barras,
+      confirmedAt: first,
+    });
+    await sets.record({ ...base, exerciseCode: 'BENCH_BB', loadKg: 60, confirmedAt: first });
+    expect((await sets.exerciseHistory('u7', 'U_APERTURAS'))[0]).toMatchObject({
+      loadKg: 0,
+      load: barras,
+    });
+    expect((await sets.exerciseHistory('u7', 'BENCH_BB'))[0]).not.toHaveProperty('load');
+  });
+
+  it('el récord guarda la carga, su tipo y el nombre propio, y la bitácora los lee', async () => {
+    const records = personalRecordsRepository(db);
+    const barras = { value: 11, unit: { kind: 'custom', label: 'barras' } } as const;
+    await records.record({
+      userId: 'u8',
+      exerciseCode: 'U_APERTURAS',
+      type: 'load',
+      value: 11,
+      date: MONDAY,
+      setKey: 'set:s1:U_APERTURAS:0',
+      loadKg: 0,
+      reps: 12,
+      load: barras,
+      customName: 'Aperturas en máquina',
+    });
+    expect(await records.list('u8')).toEqual([
+      {
+        exerciseCode: 'U_APERTURAS',
+        date: MONDAY,
+        loadKg: 0,
+        reps: 12,
+        load: barras,
+        customName: 'Aperturas en máquina',
+      },
+    ]);
   });
 });

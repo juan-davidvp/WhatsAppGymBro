@@ -5,15 +5,18 @@ import {
   addDays,
   applyAdjustments,
   generateWeeklyPlan,
+  entryLoad,
   planFromRoutine,
   repRangeFor,
   suggestProgression,
+  sameLoadUnit,
   suggestRoutineLoad,
   type DayType,
   type GoalType,
   type LoggedSet,
   operationalDate,
   weekStartOf,
+  type Load,
   type LoadUnit,
   type LocalDate,
   type PlanInputs,
@@ -117,14 +120,21 @@ function routineUnitOf(routine: TrainingRoutine, code: string): LoadUnit {
   );
 }
 
-/** Series de las últimas P-019 sesiones de un ejercicio, y si alguna tuvo dolor (RN-SEG-006). */
+/**
+ * Series de las últimas P-019 sesiones de un ejercicio, si alguna tuvo dolor (RN-SEG-006)
+ * y la última carga. Con `unit`, solo las series en esa unidad (RN-RUT-014).
+ */
 async function recentSessionsOf(
   userId: string,
   code: string,
   deps: PlanDeps,
-): Promise<{ recent: LoggedSet[][]; painful: boolean }> {
+  unit?: LoadUnit,
+): Promise<{ recent: LoggedSet[][]; painful: boolean; last: Load | null }> {
+  const history = (await deps.setEntries.exerciseHistory(userId, code)).filter(
+    (s) => !unit || sameLoadUnit(entryLoad(s).unit, unit),
+  );
   const bySession = new Map<string, LoggedSet[]>();
-  for (const set of await deps.setEntries.exerciseHistory(userId, code)) {
+  for (const set of history) {
     bySession.set(set.sessionId, [
       ...(bySession.get(set.sessionId) ?? []),
       {
@@ -138,24 +148,24 @@ async function recentSessionsOf(
   }
   const recentIds = [...bySession.keys()].slice(-PARAMETERS.training.sessionsAtTopToProgress);
   const painful = await deps.painFlags.sessionsWithPain(userId, code);
+  const lastSet = history.at(-1);
   return {
     recent: recentIds.map((id) => bySession.get(id) ?? []),
     painful: recentIds.some((id) => painful.includes(id)),
+    last: lastSet ? entryLoad(lastSet) : null,
   };
 }
 
 /**
  * RN-RUT-007: carga sugerida de cada ejercicio de la rutina, con su propio rango y en su
- * unidad. Hasta T-117 las series se registran en kg (RN-RUT-013): el historial solo se
- * usa en los ejercicios que la rutina escribe en kg o sin carga; los demás se precargan
- * como los escribió. RN-SEG-006: con dolor en esas sesiones, no sube.
+ * unidad: parte de la última serie en esa unidad (RN-RUT-013, RN-RUT-014). Sin series en
+ * esa unidad se precarga lo que escribió. RN-SEG-006: con dolor en esas sesiones, no sube.
  */
 async function routineLoadsFor(
   user: UserRecord,
   routine: TrainingRoutine,
   deps: PlanDeps,
 ): Promise<{ loads: Record<string, number>; increased: number }> {
-  const last = await deps.setEntries.lastLoads(user.id);
   const exercises = routine.days.flatMap((d) => d.exercises);
   const firsts = exercises.filter(
     (e, i) => exercises.findIndex((x) => x.exerciseCode === e.exerciseCode) === i,
@@ -163,12 +173,15 @@ async function routineLoadsFor(
   const loads: Record<string, number> = {};
   let increased = 0;
   for (const exercise of firsts) {
-    const lastKg = last[exercise.exerciseCode];
-    if (lastKg === undefined || routineUnitOf(routine, exercise.exerciseCode).kind !== 'kg') {
-      continue;
-    }
-    const { recent, painful } = await recentSessionsOf(user.id, exercise.exerciseCode, deps);
-    const current = { value: lastKg, unit: KG_UNIT };
+    const unit = routineUnitOf(routine, exercise.exerciseCode);
+    const { recent, painful, last } = await recentSessionsOf(
+      user.id,
+      exercise.exerciseCode,
+      deps,
+      unit,
+    );
+    if (!last) continue;
+    const current = last;
     const suggestion = painful
       ? { load: current, increased: false }
       : suggestRoutineLoad({

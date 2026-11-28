@@ -139,7 +139,7 @@ relacionados: [plan-tecnico, modelo-de-datos, plan-de-medicion, reglas-de-negoci
 | T-114 ✅ | Nombres propios en la sesión, carga sugerida y aviso de estancamiento | HU-010-4, HU-010-5, RN-RUT-007, RN-RUT-008 | T-112 | 1 toque por serie (SC-010-4) |
 | T-115 ✅ | [Rutina] en `/ajustes`: reescribir, cambiar días y cambiar de fuente | HU-010-6, HU-010-7, RN-RUT-011 | T-113 | Escenarios pasan |
 | T-116 | Eventos de la rutina propia | [[plan-de-medicion]], SPEC-010 §8.5 | T-113 | Eventos validados, sin texto libre |
-| T-117 | Carga con unidad en series, récords, bitácora, tarjeta y exportación | HU-010-5, RN-RUT-013, RN-RUT-014 | T-112 | SC-010-5 con fast-check; las series anteriores se leen como kg |
+| T-117 ✅ | Carga con unidad en series, récords, bitácora, tarjeta y exportación | HU-010-5, RN-RUT-013, RN-RUT-014 | T-112 | SC-010-5 con fast-check; las series anteriores se leen como kg |
 
 ## Fuera de la Fase 0
 

@@ -1,5 +1,6 @@
 import { PARAMETERS } from '../config/parameters.js';
 import type { PlannedExercise } from '../plan/plan.js';
+import type { LoadUnit } from '../routine/routine.js';
 import { BODY_REGION_BY_PATTERN, type MovementPattern } from './training.js';
 
 /**
@@ -15,19 +16,29 @@ export interface SessionExercise {
   readonly pattern: MovementPattern;
   readonly sets: number;
   readonly targetReps: number;
+  /** Valor de la carga en la unidad del ejercicio: kg, o `loadUnit` si la trae. */
   readonly loadKg: number;
+  /** RN-RUT-013: unidad de la carga cuando no es kg (lb o una unidad libre). */
+  readonly loadUnit?: LoadUnit;
 }
 
-/** Ejercicios de la tarjeta desde una versión del plan, con el nombre propio si lo tienen. */
+/**
+ * Ejercicios de la tarjeta desde una versión del plan, con el nombre propio y la unidad
+ * de la carga si la traen (RN-RUT-013: lb y barras no pasan a kg).
+ */
 export function sessionExercisesFrom(exercises: readonly PlannedExercise[]): SessionExercise[] {
-  return exercises.map((e) => ({
-    exerciseCode: e.exerciseCode,
-    ...(e.customName === undefined ? {} : { customName: e.customName }),
-    pattern: e.pattern,
-    sets: e.sets,
-    targetReps: e.targetReps,
-    loadKg: e.loadKg,
-  }));
+  return exercises.map((e) => {
+    const load = e.load ?? { value: e.loadKg, unit: { kind: 'kg' } };
+    return {
+      exerciseCode: e.exerciseCode,
+      ...(e.customName === undefined ? {} : { customName: e.customName }),
+      pattern: e.pattern,
+      sets: e.sets,
+      targetReps: e.targetReps,
+      loadKg: load.value,
+      ...(load.unit.kind === 'kg' ? {} : { loadUnit: load.unit }),
+    };
+  });
 }
 
 export interface LoggedEntry {
@@ -35,7 +46,10 @@ export interface LoggedEntry {
   readonly setIndex: number;
   readonly exerciseCode: string;
   readonly reps: number;
+  /** Valor de la carga en la unidad del ejercicio: kg, o `loadUnit` si la trae. */
   readonly loadKg: number;
+  /** RN-RUT-013: unidad de la carga cuando no es kg. */
+  readonly loadUnit?: LoadUnit;
   /** RN-ENT-001: true si se cambió lo precargado. */
   readonly edited: boolean;
 }
@@ -77,8 +91,13 @@ export function startProgress(exercises: readonly SessionExercise[]): SessionPro
   };
 }
 
-/** RN-ENT-002: paso de carga en la tarjeta = incremento de su región (P-020 o P-021). */
-export function loadStepFor(pattern: MovementPattern): number {
+/**
+ * RN-ENT-002: paso de carga en la tarjeta = incremento de su región (P-020 o P-021). En
+ * libras, P-115; en una unidad libre, una posición (P-114) (RN-RUT-013).
+ */
+export function loadStepFor(pattern: MovementPattern, unit?: LoadUnit): number {
+  if (unit?.kind === 'lb') return PARAMETERS.routine.lbStep;
+  if (unit?.kind === 'custom') return PARAMETERS.routine.customUnitIncrement;
   return BODY_REGION_BY_PATTERN[pattern] === 'lower'
     ? PARAMETERS.training.lowerBodyIncrementKg
     : PARAMETERS.training.upperBodyIncrementKg;
@@ -92,7 +111,7 @@ export function adjustPending(
   const exercise = progress.cursor ? progress.exercises[progress.cursor.exercise] : undefined;
   if (!exercise) return progress;
   const reps = Math.max(0, progress.pending.reps + (change.reps ?? 0));
-  const step = loadStepFor(exercise.pattern);
+  const step = loadStepFor(exercise.pattern, exercise.loadUnit);
   const loadKg = Math.max(0, progress.pending.loadKg + (change.load ?? 0) * step);
   return { ...progress, pending: { reps, loadKg } };
 }
@@ -115,6 +134,7 @@ export function confirmCurrent(progress: SessionProgress): {
     exerciseCode: exercise.exerciseCode,
     reps: progress.pending.reps,
     loadKg: progress.pending.loadKg,
+    ...(exercise.loadUnit === undefined ? {} : { loadUnit: exercise.loadUnit }),
     edited: progress.pending.reps !== planned.reps || progress.pending.loadKg !== planned.loadKg,
   };
   const next = nextCursor(progress.exercises, cursor.exercise, cursor.set);

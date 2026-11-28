@@ -145,8 +145,10 @@ export const PARAMETERS = {
     messageMaxChars: 1500,
     /** P-113 · RN-RUT-007 · [V] · lb que sube la progresión doble en libras */
     lbIncrements: { upperBody: 5, lowerBody: 10 },
-    /** P-114 · RN-RUT-007 · [supuesto] · posiciones que sube en una unidad libre */
+    /** P-114 · RN-RUT-007, RN-RUT-013 · [supuesto] · posiciones que sube (y paso de la tarjeta) en una unidad libre */
     customUnitIncrement: 1,
+    /** P-115 · RN-RUT-013 · [V] · lb del paso [−lb] [+lb] de la tarjeta */
+    lbStep: 5,
   },
   nutrition: {
     /** P-026 · RN-NUT-002 · [V] · g por kg y día */
