@@ -3,8 +3,8 @@ titulo: SPEC-010 · Rutina propia del usuario
 tipo: sdd-spec
 id: SPEC-010
 hito: H3
-estado: borrador
-version: 0.8.0
+estado: implementado
+version: 0.9.1
 fase: 0
 prioridad: P1
 depende_de: [SPEC-001, SPEC-002, SPEC-003]
@@ -348,17 +348,17 @@ Cada edición crea una versión nueva y cierra la anterior con `replacedAt`: el 
 - En RT-03, SC-01, PR-02 y BI-04, `{carga}` es el número con su unidad: "60 kg", "135 lb", "10 barras". Los botones [−kg] [+kg] de SC-01 pasan a [−{unidad}] [+{unidad}], con un paso de 1 en las unidades libres.
 - En `series.csv` de `/exportar`, la columna `carga_kg` pasa a `carga` y `unidad`.
 
-### 8.5 Eventos (para [[plan-de-medicion]] con T-116)
+### 8.5 Eventos ([[plan-de-medicion]] §2, T-116)
 
 | Evento | Propiedades |
 |---|---|
-| `plan_source_chosen` | `source` (`own`·`generated`) · `context` (`onboarding`·`settings`) |
-| `routine_day_saved` | `exercises` · `customExercises` · `attempts` |
+| `plan_source_chosen` | `source` (`own`·`generated`) · `origin` (`onboarding`·`settings`) |
+| `routine_day_saved` | `exercises` · `customExercises` · `attempts` (mensajes escritos para ese día hasta confirmarlo) |
 | `routine_parse_failed` | `errors` · `firstCode` (código de §7.5) |
-| `routine_saved` | `trainingDays` · `exercises` · `customExercises` · `context` |
-| `plan_generated` (existente) | Suma `source` |
+| `routine_saved` | `trainingDays` · `exercises` · `customExercises` (distintos) · `origin` (`onboarding`·`settings`) |
+| `plan_generated` (existente) | Suma `source` (`own`·`generated`) |
 
-Ningún evento lleva nombres de ejercicios ni texto de la rutina. Como el código de un ejercicio propio sale de su nombre, `pr_detected` lo envía como `CUSTOM` (T-114).
+Ningún evento lleva nombres de ejercicios ni texto de la rutina. La propiedad se llama `origin` y no `context` porque el esquema de eventos rechaza las claves que contienen `text` (RN-DAT-005). Como el código de un ejercicio propio sale de su nombre, `pr_detected` lo envía como `CUSTOM` (T-114).
 
 ## 9. Criterios de éxito
 

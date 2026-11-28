@@ -26,7 +26,7 @@ relacionados: [constitucion, spec-000-vision-fase-0, tareas-fase-0, inicio]
 | [[parametros]] | Los 95 valores numéricos `P-001…P-095`, que el código replica en `parameters.ts` | 0.1.0 | en-revision |
 | [[spec-000-vision-fase-0]] | Mapa de specs, orden de implementación, MoSCoW, requisitos no funcionales y criterios globales | 0.1.0 | borrador |
 | [[spec-001-onboarding-y-objetivo]] · [[spec-002-plan-y-sesion-del-dia]] · [[spec-003-registro-de-entrenamiento]] · [[spec-004-registro-de-nutricion]] · [[spec-005-dia-que-cuenta-y-gamificacion]] · [[spec-006-progreso-logros-y-mantenimiento]] · [[spec-007-proactividad-y-mensajes]] · [[spec-008-integraciones]] · [[spec-009-seguridad-y-privacidad]] | Una spec por módulo: historias (HU) con escenarios Dado/Cuando/Entonces, requisitos (FR), reglas citadas, criterios de éxito (SC), eventos, casos borde, fuera de alcance y dudas `[NEEDS CLARIFICATION]` | 0.1.0 | borrador |
-| [[spec-010-rutina-propia]] | Rutina propia del usuario: reglas RN-RUT, entradas, salidas e impacto en el código | 0.1.0 | borrador |
+| [[spec-010-rutina-propia]] | Rutina propia del usuario: reglas RN-RUT, entradas, salidas e impacto en el código | 0.9.1 | implementado |
 | [[plan-tecnico]] | Stack, arquitectura hexagonal, estructura del repositorio, flujo de una actualización, planificador, IA acotada, despliegue | 0.1.0 | borrador |
 | [[modelo-de-datos]] | Colecciones, índices, invariantes, borrado total y retención | 0.1.0 | borrador |
 | [[plan-de-medicion]] | Eventos, métricas M00–M08 y salvaguardas G01–G06, protocolo N-de-1 | 0.1.0 | borrador |

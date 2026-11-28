@@ -20,6 +20,7 @@ import {
   dayName,
   inWeekOrder,
   isWriterValue,
+  routineSavedProps,
   routineSummary,
   writerButton,
   writerPrompt,
@@ -52,6 +53,8 @@ function mondays(user: UserRecord, deps: TrainingDaysDeps) {
   const monday = weekStartOf(operationalDate(deps.clock(), user.timezone));
   return { monday, nextMonday: addDays(monday, WEEK_DAYS.length) };
 }
+
+const subjectOf = (user: UserRecord) => ({ userId: user.id, timezone: user.timezone });
 
 function isWeekday(value: string): value is Weekday {
   return (WEEK_DAYS as readonly string[]).includes(value);
@@ -100,6 +103,7 @@ function writerFor(user: UserRecord, edit: RoutineEdit, deps: TrainingDaysDeps):
     ...viewOf(edit),
     store: (draft) => deps.users.setRoutineEdit(user.id, { ...edit, draft }),
     complete: (days) => finishEdit(user, edit, days, deps),
+    emit: (name, props) => deps.events.emit(name, subjectOf(user), props),
   };
 }
 
@@ -134,7 +138,18 @@ async function finishEdit(
   await ensureWeek(user, monday, deps);
   await deps.routines.save(user.id, routine, nextMonday, deps.clock());
   await deps.users.setRoutineEdit(user.id, null);
-  if (edit.kind === 'own') await deps.users.updateProfile(user.id, { planSource: 'own' });
+  await deps.events.emit(
+    'routine_saved',
+    subjectOf(user),
+    routineSavedProps(routine.days, 'settings'),
+  );
+  if (edit.kind === 'own') {
+    await deps.users.updateProfile(user.id, { planSource: 'own' });
+    await deps.events.emit('plan_source_chosen', subjectOf(user), {
+      source: 'own',
+      origin: 'settings',
+    });
+  }
   const updated: UserRecord = { ...user, profile: { ...user.profile, planSource: 'own' } };
   if (edit.kind === 'days') await applyTrainingDays(updated, edit.weekdays, deps);
   else await regenerateWeek(updated, nextMonday, deps);
@@ -228,6 +243,10 @@ async function switchToGenerated(user: UserRecord, deps: TrainingDaysDeps): Prom
   const { monday, nextMonday } = mondays(user, deps);
   await ensureWeek(user, monday, deps);
   await deps.users.updateProfile(user.id, { planSource: 'generated' });
+  await deps.events.emit('plan_source_chosen', subjectOf(user), {
+    source: 'generated',
+    origin: 'settings',
+  });
   const updated: UserRecord = { ...user, profile: { ...user.profile, planSource: 'generated' } };
   await regenerateWeek(updated, nextMonday, deps);
   return [plain('RT-13', { fecha: mondayLabel(nextMonday) })];

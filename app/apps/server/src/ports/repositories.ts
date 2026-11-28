@@ -81,6 +81,8 @@ export interface RoutineDraft {
   readonly pending: RoutineDayDraft | null;
   /** Ejercicio del día pendiente que espera la etiqueta de su unidad (RT-11). */
   readonly unitLabelFor: number | null;
+  /** Mensajes escritos para el día en curso (`routine_day_saved`, SPEC-010 §8.5). */
+  readonly attempts?: number;
 }
 
 /** Cambio de la rutina desde `/ajustes` (T-115, SPEC-010 HU-010-6 y HU-010-7). */

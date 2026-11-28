@@ -287,6 +287,10 @@ export async function answerProfileStep(
       const planSource = PLAN_SOURCE_BY_VALUE[value];
       if (!planSource) return again();
       await deps.users.updateProfile(user.id, { planSource });
+      await deps.events.emit('plan_source_chosen', subjectOf(user), {
+        source: planSource,
+        origin: 'onboarding',
+      });
       return done();
     }
     case 'routine_day':

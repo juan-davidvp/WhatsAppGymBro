@@ -8,10 +8,11 @@ import {
 } from '@gymbro/domain';
 import type { CallbackAction } from '../bot/callback-data.js';
 import type { UserRecord } from '../ports/repositories.js';
-import type { OnboardingDeps } from './deps.js';
+import { subjectOf, type OnboardingDeps } from './deps.js';
 import type { Reply } from './replies.js';
 import {
   EMPTY_ROUTINE_DRAFT,
+  routineSavedProps,
   routineSummary,
   writerButton,
   writerPrompt,
@@ -51,6 +52,7 @@ async function saveRoutine(
   const now = deps.clock();
   await deps.routines.save(user.id, routine, weekStartOf(operationalDate(now, user.timezone)), now);
   await deps.users.setRoutineDraft(user.id, null);
+  await deps.events.emit('routine_saved', subjectOf(user), routineSavedProps(days, 'onboarding'));
   const resumen = routineSummary(days);
   return { replies: [{ text: renderTemplate('RT-06', { resumen }), buttons: [] }], done: true };
 }
@@ -60,6 +62,7 @@ function writer(user: UserRecord, deps: OnboardingDeps): RoutineWriter {
     ...view(user),
     store: (draft) => deps.users.setRoutineDraft(user.id, draft),
     complete: (days) => saveRoutine(user, days, deps),
+    emit: (name, props) => deps.events.emit(name, subjectOf(user), props),
   };
 }
 

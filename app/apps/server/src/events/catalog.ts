@@ -23,6 +23,7 @@ export const EVENT_NAMES_BY_MODULE = {
     'session_rescheduled',
     'plan_days_changed',
   ],
+  routine: ['plan_source_chosen', 'routine_day_saved', 'routine_parse_failed', 'routine_saved'],
   training: [
     'session_started',
     'set_confirmed',

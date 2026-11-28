@@ -27,6 +27,7 @@ import {
   type Weekday,
 } from '@gymbro/domain';
 import type { CallbackAction } from '../bot/callback-data.js';
+import type { EventProps } from '../events/emitter.js';
 import type { RoutineDraft } from '../ports/repositories.js';
 import { button, type Reply } from './replies.js';
 
@@ -59,6 +60,26 @@ export interface RoutineWriter extends WriterView {
   readonly store: (draft: RoutineDraft) => Promise<void>;
   /** Con el último día confirmado: guarda la rutina y responde. */
   readonly complete: (days: readonly RoutineDay[]) => Promise<RoutineStepOutcome>;
+  /** Eventos de SPEC-010 §8.5 para este usuario (sin texto escrito). */
+  readonly emit: (
+    name: 'routine_day_saved' | 'routine_parse_failed',
+    props: EventProps,
+  ) => Promise<void>;
+}
+
+/** SPEC-010 §8.5: propiedades de `routine_saved`; los ejercicios propios se cuentan una vez. */
+export function routineSavedProps(
+  days: readonly RoutineDay[],
+  origin: 'onboarding' | 'settings',
+): EventProps {
+  const exercises = days.flatMap((d) => d.exercises);
+  const custom = new Set(exercises.filter((e) => e.customName !== null).map((e) => e.exerciseCode));
+  return {
+    trainingDays: days.length,
+    exercises: exercises.length,
+    customExercises: custom.size,
+    origin,
+  };
 }
 
 const PATTERN_VALUE = /^p_(\d+)_([a-z_]+)$/;
@@ -182,8 +203,14 @@ async function savePending(
   writer: RoutineWriter,
   pending: RoutineDayDraft | null,
   unitLabelFor: number | null,
+  attempts: number | undefined = writer.draft.attempts,
 ): Promise<RoutineDraft> {
-  const next = { ...writer.draft, pending, unitLabelFor };
+  const next = {
+    ...writer.draft,
+    pending,
+    unitLabelFor,
+    ...(attempts === undefined ? {} : { attempts }),
+  };
   await writer.store(next);
   return next;
 }
@@ -192,8 +219,9 @@ async function continueWith(
   writer: RoutineWriter,
   pending: RoutineDayDraft,
   unitLabelFor: number | null,
+  attempts?: number,
 ): Promise<RoutineStepOutcome> {
-  const next = await savePending(writer, pending, unitLabelFor);
+  const next = await savePending(writer, pending, unitLabelFor, attempts);
   const question = pendingQuestion(writer, next);
   return stay(...(question ? [question] : []));
 }
@@ -215,11 +243,19 @@ export async function writerText(writer: RoutineWriter, text: string): Promise<R
   const weekday = draft.pending?.weekday ?? nextWeekday(writer);
   if (!weekday) return stay();
   const parsed = parseRoutineDay(text, weekday, ROUTINE_CATALOG);
+  const attempts = (draft.attempts ?? 0) + 1;
   if (!parsed.ok) {
-    if (draft.pending) await savePending(writer, null, null);
+    await savePending(writer, null, null, attempts);
+    const [first] = parsed.errors;
+    if (first) {
+      await writer.emit('routine_parse_failed', {
+        errors: parsed.errors.length,
+        firstCode: first.code,
+      });
+    }
     return stay(invalidDay(parsed.errors));
   }
-  return continueWith(writer, parsed.draft, null);
+  return continueWith(writer, parsed.draft, null, attempts);
 }
 
 /** RN-RUT-005: el patrón de un ejercicio propio, elegido con RT-05. */
@@ -253,6 +289,11 @@ async function answerUnit(
 
 /** HU-010-3: [Confirmar] suma el día y pide el siguiente; con el último, termina. */
 async function confirmDay(writer: RoutineWriter, day: RoutineDay): Promise<RoutineStepOutcome> {
+  await writer.emit('routine_day_saved', {
+    exercises: day.exercises.length,
+    customExercises: day.exercises.filter((e) => e.customName !== null).length,
+    attempts: Math.max(1, writer.draft.attempts ?? 1),
+  });
   const days = inWeekOrder([...writer.draft.days, day]);
   const next: RoutineDraft = { days, pending: null, unitLabelFor: null };
   const weekday = nextWeekday(writer, next);

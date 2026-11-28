@@ -20,6 +20,7 @@ import {
   type LoadUnit,
   type LocalDate,
   type PlanInputs,
+  type PlanSource,
   type RoutinePlanInputs,
   type TrainingRoutine,
   type WeeklyPlan,
@@ -240,12 +241,13 @@ async function buildWeek(
   user: UserRecord,
   weekStart: LocalDate,
   deps: PlanDeps,
-): Promise<{ plan: WeeklyPlan; increased: number } | null> {
+): Promise<{ plan: WeeklyPlan; increased: number; source: PlanSource } | null> {
   const routine = await routineFor(user, weekStart, deps);
   if (routine) {
     // RN-RUT-003 y RN-RUT-008: la rutina propia no recibe las estrategias de RN-ENT-003.
     const { loads, increased } = await routineLoadsFor(user, routine, deps);
-    return { plan: planFromRoutine(routineInputsFor(user, routine, weekStart, loads)), increased };
+    const plan = planFromRoutine(routineInputsFor(user, routine, weekStart, loads));
+    return { plan, increased, source: 'own' };
   }
   const goal = user.profile.goalType ?? 'consistency';
   const { loads, increased } = await suggestedLoadsFor(user.id, goal, deps);
@@ -259,7 +261,7 @@ async function buildWeek(
     goal,
     loads,
   );
-  return { plan, increased };
+  return { plan, increased, source: 'generated' };
 }
 
 /** Devuelve la semana guardada; si no existe, la genera, la guarda y emite `plan_generated`. */
@@ -272,12 +274,13 @@ export async function ensureWeek(
   if (existing) return existing;
   const built = await buildWeek(user, weekStart, deps);
   if (!built) return null;
-  const { plan, increased } = built;
+  const { plan, increased, source } = built;
   const stored = await deps.plans.saveWeek(user.id, plan);
   const subject = { userId: user.id, timezone: user.timezone };
   await deps.events.emit('plan_generated', subject, {
     trainingDays: stored.days.filter((d) => d.session !== null).length,
     intensity: stored.intensity,
+    source,
   });
   if (increased > 0) {
     await deps.events.emit('progression_suggested', subject, { exercises: increased });

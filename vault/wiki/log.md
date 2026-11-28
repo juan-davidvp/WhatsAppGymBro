@@ -958,3 +958,10 @@ Revisión del diff de M8 (T-080 a T-082): sin hallazgos críticos, 1 alto, 6 med
 - **Exportación:** `series.csv` cambia `carga_kg` por `carga` y `unidad`.
 - **Pruebas:** `domain/src/routine/routine-records.test.ts` (SC-010-5 con fast-check: las series de otra unidad nunca cambian un récord) y casos nuevos en `server/src/sessions/routine-session.test.ts` y `adapters/mongo/routines-repository.test.ts`.
 - **Bóveda:** [[modelo-de-datos]] v0.14.0 (`set_entries.load`, y `personal_records.load`, `customName` y el tipo `load`); P-115 en [[parametros]]; [[plantillas-de-mensajes]] v0.29.0 (`series.csv`); [[spec-010-rutina-propia]] v0.8.0. Evento `pr_detected`: `kind` suma `load`.
+
+## [2026-11-28] implementar | T-116 eventos de la rutina propia (SPEC-010 implementada)
+- **Eventos** ([[plan-de-medicion]] §2, módulo Rutina propia): `plan_source_chosen` (`source`, `origin`), `routine_day_saved` (`exercises`, `customExercises`, `attempts`), `routine_parse_failed` (`errors`, `firstCode`) y `routine_saved` (`trainingDays`, `exercises`, `customExercises`, `origin`). `plan_generated` suma `source`. Todos tienen esquema estricto y ninguno lleva nombres de ejercicios ni texto escrito.
+- **Cambio de nombre:** la propiedad que la spec llamaba `context` pasa a `origin`, porque el esquema de eventos rechaza las claves que contienen `text` (RN-DAT-005). Se corrigió [[spec-010-rutina-propia]] §8.5.
+- **Código:** el núcleo `onboarding/routine-writer.ts` emite los eventos de cada día y cuenta los mensajes escritos (`users.onboarding.routineDraft.attempts`); el inicio y `/ajustes` emiten la fuente elegida y la rutina guardada.
+- **Pruebas:** `events/routine-events.test.ts` recorre el inicio con y sin rutina propia y `/ajustes`, y valida cada evento contra su esquema.
+- **Cierre de SPEC-010:** T-110 a T-117 terminadas; spec en `implementado` (v0.9.1). Siguen abiertas las aclaraciones `[supuesto]` de §13 (ediciones desde el lunes siguiente, versiones Casa y Exprés del catálogo, valores de los límites), la firma profesional de RN-RUT-009 y RT-07 (Q4) y la medición de SC-010-1 en la prueba del fundador.
